@@ -1,0 +1,216 @@
+{
+  "name": "Room Designer",
+  "version": "3.0.0",
+  "sourceCommit": "d2df9df7b238d33dd76f526ae0806ebfe1d7a68c",
+  "sourceWorkingTreeClean": true,
+  "entryPoint": "dist/index.html",
+  "pagesWorkflow": ".github/workflows/pages.yml",
+  "defaultExample": "Hobart music studio",
+  "runtimeDependencies": [],
+  "files": {
+    ".github/workflows/pages.yml": {
+      "bytes": 1291,
+      "sha256": "8241a8f8942fc07e72b82d427377be1106d9f5bef0b9f1ebaa29d903b6840beb"
+    },
+    ".gitignore": {
+      "bytes": 81,
+      "sha256": "c1605caec5af7675aa96452068a43454cd96c9de1b7e377e5a532ed688a3ac3c"
+    },
+    ".nojekyll": {
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "README.md": {
+      "bytes": 6693,
+      "sha256": "7a9b4006e4506518e33d579d054e1eb60a3e7318237152e368fb84ed4b716476"
+    },
+    "dist/.nojekyll": {
+      "bytes": 1,
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
+    },
+    "dist/advanced-ui.js": {
+      "bytes": 15230,
+      "sha256": "4655083640ee0be17a0ce075b900a235728349d423b1021d23564461f21d5ee8"
+    },
+    "dist/advanced.js": {
+      "bytes": 7968,
+      "sha256": "66b6c99596c605297466e66b2c330b6d878eaa96f07398dc2d45c52c2a4a6d02"
+    },
+    "dist/app.js": {
+      "bytes": 83742,
+      "sha256": "f3aaa957609cbd888791002390b96f647c5336df50aab53640d8e0b64b5ef4e2"
+    },
+    "dist/boundary-profile.js": {
+      "bytes": 618,
+      "sha256": "63dd9fc24241305f6609862343608b641a1b857892ce6240f086807a7fc7371d"
+    },
+    "dist/calculation-policy.js": {
+      "bytes": 7647,
+      "sha256": "7669f5aa609b15be3492dd9f228dfa9f244fddca7238d240908d1c5603460d80"
+    },
+    "dist/data/catalogue.json": {
+      "bytes": 423590,
+      "sha256": "e9c60f6fc94766eb558af575757e31fdfcd8b3940ebaf56022e8c44626cd77fe"
+    },
+    "dist/data/room-ratios.json": {
+      "bytes": 419754,
+      "sha256": "587cee81d71712dd3cff4046d05c779b85ea6aa59072497325310743ac80f0e0"
+    },
+    "dist/data/workbook-geometry.json": {
+      "bytes": 11862,
+      "sha256": "ecfbe89d5b3e62c9581df312cde9e694c78ecac10a20dc280d7283920fcd6fe8"
+    },
+    "dist/data/workbook-rules.json": {
+      "bytes": 101035,
+      "sha256": "ae81349ce312c0d061329470f32223052acd4b69b470ca5f431a949d4d8e09b3"
+    },
+    "dist/enhancements.js": {
+      "bytes": 42301,
+      "sha256": "10b3dc18f73585fb8c305fdd9a666b3def147b33967370d17a45c4f0e535580d"
+    },
+    "dist/equipment-normalization.js": {
+      "bytes": 3283,
+      "sha256": "399d4377926192feffa4f31742e8cfbc4dbc0c3e0ef513ca9136fd13caa65dca"
+    },
+    "dist/excel-expressions.js": {
+      "bytes": 5744,
+      "sha256": "d2cd89722a48a00b8e3ded44b91a6e2c5a478253172fb5b8517cff1f5b92d65b"
+    },
+    "dist/favicon.svg": {
+      "bytes": 241,
+      "sha256": "2f5bcf3e7719687ecbc6414f506b53e8abafac83f727a1ec251eb5ff5b80df2b"
+    },
+    "dist/index.html": {
+      "bytes": 991,
+      "sha256": "1ccfb5fcbcac772b924c829e4ff9ef142ced813dd9fefe4c00c13962bc79254b"
+    },
+    "dist/methodology-ui.js": {
+      "bytes": 6024,
+      "sha256": "3eb8e164e9fd9cdbaebda25fc1c255d1edf9def7b6c9d4f2e81d181e98a81ce8"
+    },
+    "dist/model.js": {
+      "bytes": 25796,
+      "sha256": "05197feaf3530947d8681eb269725eb525a7764674cd303f52343479b51db5fd"
+    },
+    "dist/scene3d.js": {
+      "bytes": 13482,
+      "sha256": "8d9f5472bffc960477398a1277e100e821a763042e2d43d758c298772fd6c6b0"
+    },
+    "dist/source-ratings.js": {
+      "bytes": 2021,
+      "sha256": "5334d1042ac91d4843dfaf0eee6d6f18548d4f1eed60cfde62569e37e62e7e87"
+    },
+    "dist/statistics.js": {
+      "bytes": 2503,
+      "sha256": "c4de96cd1e72fa239bf3f1436209362d13b92c8bc189e2f8ec242818da5d6bf8"
+    },
+    "dist/styles.css": {
+      "bytes": 31835,
+      "sha256": "164282cef1f5b264c371d022a53078cf96b27e010e96769abca297089df6ebf9"
+    },
+    "dist/workbook-feedback.js": {
+      "bytes": 5076,
+      "sha256": "bf51dde188033b2081311714daa24b5f68f2f13245332b12043123df8791f445"
+    },
+    "dist/workbook-geometry.js": {
+      "bytes": 1376,
+      "sha256": "f2be3918ba723bebf1017e752e5ccb2ad558352b0cd559aec92384a2c887243e"
+    },
+    "dist/workbook-import.js": {
+      "bytes": 14664,
+      "sha256": "0623e118ddbad8615772e21d6d661edf847375a8187964875542f90803a9173c"
+    },
+    "dist/workbook-worker.js": {
+      "bytes": 332,
+      "sha256": "e52f6dc5973ab14560e8783a8531bdaa3e4fe691e18a57ab0fb10f4c2c1184d5"
+    },
+    "docs/ENGINEERING_METHODS.md": {
+      "bytes": 7140,
+      "sha256": "55fada9086b1ce6b16c77c6b3711a42016b39cdf01b6be289061c9b6eaced26a"
+    },
+    "docs/RELEASE_CHECKS.md": {
+      "bytes": 1544,
+      "sha256": "2ba2b7c750216bd3a2b3d903834b099f8cbb72514e65100cdc82047d96f363ae"
+    },
+    "docs/WORKBOOK_FEATURE_COVERAGE.md": {
+      "bytes": 6743,
+      "sha256": "772fdd242d8e126e575e59ace6d5862b1c14c98a0c0a911999cf8362924562b2"
+    },
+    "docs/vba-inventory.json": {
+      "bytes": 8823,
+      "sha256": "94b397b34dde9ee874f818783b5cb0a1d24b73f25412d23038a3c869bb40d906"
+    },
+    "docs/workbook-controls.json": {
+      "bytes": 16344,
+      "sha256": "47128280d4e7df6bf9c7739fca3f535dc330bb1183ad574e32b93753f486e319"
+    },
+    "index.html": {
+      "bytes": 321,
+      "sha256": "4b4185b6aa2c7eb68a10dc29e3fc5ac3e28cc77957491df452ae3fe85676aaa9"
+    },
+    "package.json": {
+      "bytes": 288,
+      "sha256": "3fc00f2cbaefbfec98929fbdb32283222199e20671373ee770aefd90b3cbb75d"
+    },
+    "scripts/check-pages.mjs": {
+      "bytes": 1454,
+      "sha256": "72c4c82168efe6d5f1efa7fd44d38c0d2b334a9472cfb739e8187e1f063d0bed"
+    },
+    "scripts/check.mjs": {
+      "bytes": 747,
+      "sha256": "412e0a68eef7a81a71c6fc09b85946eded56e2c4f64bf9d56bc4bc689b6aa753"
+    },
+    "scripts/extract-advanced.py": {
+      "bytes": 6457,
+      "sha256": "1463abf33f798d09f7ec91ca998d6d1718ac8491eacb5260a6d1a0198e6c4741"
+    },
+    "scripts/extract-catalogue.py": {
+      "bytes": 3986,
+      "sha256": "697cb6360bcc16e535d7a3a489333c82f7648d8d56f250533b964f992ccc4bc8"
+    },
+    "scripts/package-download.py": {
+      "bytes": 2363,
+      "sha256": "d5e4e2a2c14d7dfc7a768e8b05366f83d915b663240046aaf30b9abdc64dd527"
+    },
+    "scripts/read-xlsb.py": {
+      "bytes": 3097,
+      "sha256": "594e0aaaff332135625a282ff33d162e710631aaa36b84c7e947892b519fe5c5"
+    },
+    "tests/advanced.test.js": {
+      "bytes": 9555,
+      "sha256": "f07e4731edb336c04daf9b619c8727cae9ce2276aed12508d154eca25cc6af2d"
+    },
+    "tests/browser-model.test.js": {
+      "bytes": 6135,
+      "sha256": "5666131f00f1d23f3e84e2497dba6a0478be0c1cd14951e6f9096fa298e54416"
+    },
+    "tests/engineering-methods.test.js": {
+      "bytes": 13099,
+      "sha256": "4e40e07e81eb9eb2b0d94c5c1ef903817805b2bb12723a15229d25bc4494dd98"
+    },
+    "tests/fixtures/boundary-response-cache.json": {
+      "bytes": 445,
+      "sha256": "18e49114c28d6bb4499e86b6defd167198f71ede6dd5b26247d71a8d45041e2d"
+    },
+    "tests/fixtures/recalculated-source-reference.json": {
+      "bytes": 11484,
+      "sha256": "aca9ee319bf37e274540b87b9e5bc2dafdb67e1c5e25205932eb06651dd5c42e"
+    },
+    "tests/fixtures/student-t-reference.json": {
+      "bytes": 2827,
+      "sha256": "b66507ed8a27dd4fb08a53a98eed7b9c0a42db254a74bc1f5631dafe201746a5"
+    },
+    "tests/fixtures/workbook-geometry-cache.json": {
+      "bytes": 1185,
+      "sha256": "c8c0e425872d062422b84d87545969332a39bf44674e72a8adaecaadbdc0f51f"
+    },
+    "tests/fixtures/workbook-rule-cache.json": {
+      "bytes": 9290,
+      "sha256": "05e41b8340722c474e7de3efddcb0705e8d6e2e9b7dc54b7d37b54392c765f4e"
+    },
+    "tests/model.test.js": {
+      "bytes": 8832,
+      "sha256": "f16fe894ef83457540e56827bec93735649f5d3c9ee9fb6d105ed3952f834db1"
+    }
+  }
+}

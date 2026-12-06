@@ -1,0 +1,657 @@
+[
+  {
+    "drawing": "xl/drawings/drawing1.xml",
+    "macro": "[0]!Sheet37.DisclaimerHE_Click",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.YesNoCopyFromDARDT6x",
+    "label": "Copy Data from DARDT 6.x.x"
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.YesNoCopyFromDARDT53x",
+    "label": "Copy Data from DARDT 5.3.x"
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.Mode_Button_HE_Advanced",
+    "label": "Advanced"
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.NextButton",
+    "label": "Next"
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.Mode_Button_Music",
+    "label": "Music - Advanced"
+  },
+  {
+    "drawing": "xl/drawings/drawing2.xml",
+    "macro": "[0]!Sheet6.Mode_Button_HE",
+    "label": "Default"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ResetSpeakerSelections",
+    "label": "Reset"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!ResetZoom",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LtmRtmCheckbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LfhRfhCheckbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LrsRrs2Checkbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LrsRrs1Checkbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LrsRrsCheckbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LsRs2Checkbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LsRs1Checkbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LwRwCheckbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.LrhRrhCheckbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.CheckboxExtraEquipmentEntry",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.CheckboxCommissioning",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.CheckboxAcousticAnalysis",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ButtonDesignPrintout",
+    "label": "Go to Design Printout sheet"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.CommentsOnOff",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.Sub1Sub2Checkbox",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ResetAmplifiersSelections",
+    "label": "Reset"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!ResetZoom",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.Refresh",
+    "label": "Refresh"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ResetSpeakerPositions_xyzDefault",
+    "label": " Reset"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.xyzButton",
+    "label": "Switch to angle entry"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.SpkPerfEstmation",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.HideSpeakerLayoutGuide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ButtonDesignHelp",
+    "label": "Get Design Assistance"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.ButtonDesignHelp",
+    "label": "DARDT User Guide"
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.HideSpkPerfEstmation",
+    "label": "click to hide The speaker performance predictions in this section represent a simplified estimate and may not be accurate for your specific environment. Please "
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.Hide514LayoutGuide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing3.xml",
+    "macro": "[0]!Sheet46.HideArraysLayoutGuide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ReturnToMainEntry",
+    "label": "Return to  Design Creation Sheet"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveStudioMonitor",
+    "label": "Add  Active Studio Monitor"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSubwoofer",
+    "label": "Add  Active Subwoofer"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveStudioMonitor",
+    "label": "Add  Passive Studio Monitor"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSubwoofer",
+    "label": "Add  Passive Subwoofer"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.Amplifier",
+    "label": "Add  Amplifier"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.HideGlossary",
+    "label": "click to hide Speakers and amplifiers manufacturers often use different ways to measure performance. Therefore, in order to understand if a given speaker or amp"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSpkUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSubUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpUnhide",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.GoToTop",
+    "label": "Go to Top"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSpkHide",
+    "label": "click to hide Passive Speaker Sensitivity:   The sensitivity of a speaker states how well it converts electrical energy into acoustical energy. This figure will"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.AmpHide",
+    "label": "click to hide Amplifiers Bandwidth of Test Signal:  The DARDT uses amplifier \u00a0 power rating referenced to 20 Hz to 20 kHz for headroom calculations. If the maxi"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSpkHide",
+    "label": "click to hide Active Speaker Individual or Pair of Speakers Used:  Typically, the maximum SPL value stated in speaker specification sheets is from a single spea"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.ActiveSubHide",
+    "label": "click to hide Active Subwoofer Individual or Pair of Speakers Used:  Typically, the maximum SPL value stated in speaker specificatiion sheets is from a single s"
+  },
+  {
+    "drawing": "xl/drawings/drawing5.xml",
+    "macro": "[0]!Sheet21.PassiveSubHide",
+    "label": "click to hide Passive Subwoofer Sensitivity:   The sensitivity of a speaker states how well it converts electrical energy into acoustical energy. This figure wi"
+  },
+  {
+    "drawing": "xl/drawings/drawing6.xml",
+    "macro": "[0]!Sheet58.ReturnToMainEntry",
+    "label": "Return to  Design Creation Sheet"
+  },
+  {
+    "drawing": "xl/drawings/drawing7.xml",
+    "macro": "[0]!Sheet58.ReturnToMainEntry",
+    "label": "Return  to  Design Creation Sheet"
+  },
+  {
+    "drawing": "xl/drawings/drawing7.xml",
+    "macro": "[0]!ResetZoom",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing7.xml",
+    "macro": "[0]!Sheet61.RT60Help",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing7.xml",
+    "macro": "[0]!Sheet61.MeasuredDelays",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect1",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect2",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect3",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect4",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect5",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect6",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect7",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect8",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect9",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect10",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect11",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect12",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect13",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect14",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect1",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect2",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect3",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect4",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect5",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect6",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet61.CeilingBounceSelect7",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet61.CeilingBounceSelect8",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect9",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect10",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect11",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect12",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CeilingBounceSelect13",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorBounceSelect14",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.RoomRatiosHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.TheoreticalRoomModesMsgBoxHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.AxialModesHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.BoundaryCancellationsMsgBoxHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.FloorCancHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet58.ReturnToMainEntry",
+    "label": "Return  to  Design Creation Sheet"
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!ResetZoom",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet37.BoundaryCancellationsMsgBoxHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.AxialWidthModesHE",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToTheoreticalRoomModes",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToAxialLength",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToBoundary",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToAxialWidth",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToRoomRatios",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToBounce",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToTop",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToTop",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToTop",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.GoToTop",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.CustomDelay",
+    "label": ""
+  },
+  {
+    "drawing": "xl/drawings/drawing8.xml",
+    "macro": "[0]!Sheet60.WorkspaceOffset",
+    "label": ""
+  }
+]

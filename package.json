@@ -1,0 +1,14 @@
+{
+  "name": "audio-room-designer",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check": "node scripts/check.mjs",
+    "check:pages": "node scripts/check-pages.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

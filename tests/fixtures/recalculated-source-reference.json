@@ -1,0 +1,603 @@
+{
+  "provenance": "Actual LibreOffice recalculation of original converted source formulas; source catalogue index frozen, formula caches invalidated; not native Excel. Original workbook SHA-256 24e177d189133593b0c27d04ce9e80c60cb2f64e6446c37665133146e4461230. Witness 8 \u00d7 5.625 \u00d7 2.7 m.",
+  "rtEnvelope": [
+    {
+      "key": "RT.envelope.125.lower",
+      "value": 0.164591500442936
+    },
+    {
+      "key": "RT.envelope.125.upper",
+      "value": 0.53834507217875
+    },
+    {
+      "key": "RT.envelope.250.lower",
+      "value": 0.164591500442936
+    },
+    {
+      "key": "RT.envelope.250.upper",
+      "value": 0.425750024402802
+    },
+    {
+      "key": "RT.envelope.500.lower",
+      "value": 0.164591500442936
+    },
+    {
+      "key": "RT.envelope.500.upper",
+      "value": 0.351859524299837
+    },
+    {
+      "key": "RT.envelope.1000.lower",
+      "value": 0.139902775376496
+    },
+    {
+      "key": "RT.envelope.1000.upper",
+      "value": 0.34482233381384
+    },
+    {
+      "key": "RT.envelope.2000.lower",
+      "value": 0.115214050310056
+    },
+    {
+      "key": "RT.envelope.2000.upper",
+      "value": 0.34482233381384
+    },
+    {
+      "key": "RT.envelope.4000.lower",
+      "value": 0.0905253252436151
+    },
+    {
+      "key": "RT.envelope.4000.upper",
+      "value": 0.337785143327843
+    },
+    {
+      "key": "RT.envelope.8000.lower",
+      "value": 0.0658366001771746
+    },
+    {
+      "key": "RT.envelope.8000.upper",
+      "value": 0.309636381383856
+    }
+  ],
+  "modeFrequencies": [
+    {
+      "kind": "axial",
+      "frequency": 21.5625
+    },
+    {
+      "kind": "axial",
+      "frequency": 43.125
+    },
+    {
+      "kind": "axial",
+      "frequency": 64.6875
+    },
+    {
+      "kind": "axial",
+      "frequency": 86.25
+    },
+    {
+      "kind": "axial",
+      "frequency": 107.8125
+    },
+    {
+      "kind": "axial",
+      "frequency": 129.375
+    },
+    {
+      "kind": "axial",
+      "frequency": 150.9375
+    },
+    {
+      "kind": "axial",
+      "frequency": 172.5
+    },
+    {
+      "kind": "axial",
+      "frequency": 194.0625
+    },
+    {
+      "kind": "axial",
+      "frequency": 215.625
+    },
+    {
+      "kind": "axial",
+      "frequency": 30.6666666666667
+    },
+    {
+      "kind": "axial",
+      "frequency": 61.3333333333333
+    },
+    {
+      "kind": "axial",
+      "frequency": 92.0
+    },
+    {
+      "kind": "axial",
+      "frequency": 122.666666666667
+    },
+    {
+      "kind": "axial",
+      "frequency": 153.333333333333
+    },
+    {
+      "kind": "axial",
+      "frequency": 184.0
+    },
+    {
+      "kind": "axial",
+      "frequency": 214.666666666667
+    },
+    {
+      "kind": "axial",
+      "frequency": 245.333333333333
+    },
+    {
+      "kind": "axial",
+      "frequency": 276.0
+    },
+    {
+      "kind": "axial",
+      "frequency": 63.8888888888889
+    },
+    {
+      "kind": "axial",
+      "frequency": 127.777777777778
+    },
+    {
+      "kind": "axial",
+      "frequency": 191.666666666667
+    },
+    {
+      "kind": "axial",
+      "frequency": 255.555555555556
+    },
+    {
+      "kind": "tangential",
+      "frequency": 70.8677258552949
+    },
+    {
+      "kind": "tangential",
+      "frequency": 131.406259128976
+    },
+    {
+      "kind": "tangential",
+      "frequency": 194.10449648464
+    },
+    {
+      "kind": "tangential",
+      "frequency": 257.388978823401
+    },
+    {
+      "kind": "tangential",
+      "frequency": 88.5639198615021
+    },
+    {
+      "kind": "tangential",
+      "frequency": 141.73545171059
+    },
+    {
+      "kind": "tangential",
+      "frequency": 201.240872808903
+    },
+    {
+      "kind": "tangential",
+      "frequency": 262.812518257952
+    },
+    {
+      "kind": "tangential",
+      "frequency": 112.007991337479
+    },
+    {
+      "kind": "tangential",
+      "frequency": 157.452089518771
+    },
+    {
+      "kind": "tangential",
+      "frequency": 212.603177565885
+    },
+    {
+      "kind": "tangential",
+      "frequency": 271.611196336434
+    },
+    {
+      "kind": "tangential",
+      "frequency": 138.307271083511
+    },
+    {
+      "kind": "tangential",
+      "frequency": 177.127839723004
+    },
+    {
+      "kind": "tangential",
+      "frequency": 227.559271888056
+    },
+    {
+      "kind": "tangential",
+      "frequency": 283.47090342118
+    },
+    {
+      "kind": "tangential",
+      "frequency": 67.429455949954
+    },
+    {
+      "kind": "tangential",
+      "frequency": 129.584342804512
+    },
+    {
+      "kind": "tangential",
+      "frequency": 256.463610248235
+    },
+    {
+      "kind": "tangential",
+      "frequency": 256.463610248235
+    },
+    {
+      "kind": "tangential",
+      "frequency": 37.4884762386316
+    },
+    {
+      "kind": "tangential",
+      "frequency": 65.0132231475088
+    },
+    {
+      "kind": "tangential",
+      "frequency": 94.4930759698826
+    },
+    {
+      "kind": "tangential",
+      "frequency": 124.547390648544
+    },
+    {
+      "kind": "tangential",
+      "frequency": 77.0814877156428
+    },
+    {
+      "kind": "tangential",
+      "frequency": 134.858911899908
+    },
+    {
+      "kind": "tangential",
+      "frequency": 196.458333333333
+    },
+    {
+      "kind": "tangential",
+      "frequency": 259.168685609023
+    },
+    {
+      "kind": "tangential",
+      "frequency": 52.9170111537343
+    },
+    {
+      "kind": "tangential",
+      "frequency": 74.9769524772632
+    },
+    {
+      "kind": "tangential",
+      "frequency": 101.605933020666
+    },
+    {
+      "kind": "tangential",
+      "frequency": 130.026446295018
+    },
+    {
+      "kind": "tangential",
+      "frequency": 90.9189902039546
+    },
+    {
+      "kind": "tangential",
+      "frequency": 143.218829593309
+    },
+    {
+      "kind": "tangential",
+      "frequency": 202.288367849862
+    },
+    {
+      "kind": "tangential",
+      "frequency": 263.615467360242
+    },
+    {
+      "kind": "tangential",
+      "frequency": 71.5885263201754
+    },
+    {
+      "kind": "tangential",
+      "frequency": 89.141743498923
+    },
+    {
+      "kind": "tangential",
+      "frequency": 112.465428715895
+    },
+    {
+      "kind": "tangential",
+      "frequency": 138.677985878657
+    },
+    {
+      "kind": "tangential",
+      "frequency": 107.335234771518
+    },
+    {
+      "kind": "tangential",
+      "frequency": 154.162975431286
+    },
+    {
+      "kind": "tangential",
+      "frequency": 210.178908578171
+    },
+    {
+      "kind": "tangential",
+      "frequency": 269.717823799816
+    },
+    {
+      "kind": "tangential",
+      "frequency": 91.5396468446566
+    },
+    {
+      "kind": "tangential",
+      "frequency": 105.834022307469
+    },
+    {
+      "kind": "tangential",
+      "frequency": 126.107345146903
+    },
+    {
+      "kind": "tangential",
+      "frequency": 149.953904954526
+    },
+    {
+      "kind": "oblique",
+      "frequency": 74.0754748493132
+    },
+    {
+      "kind": "oblique",
+      "frequency": 133.163607432818
+    },
+    {
+      "kind": "oblique",
+      "frequency": 195.298481719151
+    },
+    {
+      "kind": "oblique",
+      "frequency": 258.290587954736
+    },
+    {
+      "kind": "oblique",
+      "frequency": 91.1510247198822
+    },
+    {
+      "kind": "oblique",
+      "frequency": 143.366243160149
+    },
+    {
+      "kind": "oblique",
+      "frequency": 202.392762457403
+    },
+    {
+      "kind": "oblique",
+      "frequency": 263.695584262112
+    },
+    {
+      "kind": "oblique",
+      "frequency": 114.06459367265
+    },
+    {
+      "kind": "oblique",
+      "frequency": 158.921684801279
+    },
+    {
+      "kind": "oblique",
+      "frequency": 213.693828917358
+    },
+    {
+      "kind": "oblique",
+      "frequency": 272.465747171197
+    },
+    {
+      "kind": "oblique",
+      "frequency": 139.978007704132
+    },
+    {
+      "kind": "oblique",
+      "frequency": 178.435458951376
+    },
+    {
+      "kind": "oblique",
+      "frequency": 228.578572111369
+    },
+    {
+      "kind": "oblique",
+      "frequency": 284.289807226129
+    },
+    {
+      "kind": "oblique",
+      "frequency": 82.957821770471
+    },
+    {
+      "kind": "oblique",
+      "frequency": 138.301737383417
+    },
+    {
+      "kind": "oblique",
+      "frequency": 198.837423993964
+    },
+    {
+      "kind": "oblique",
+      "frequency": 260.976727017474
+    },
+    {
+      "kind": "oblique",
+      "frequency": 98.5054999796182
+    },
+    {
+      "kind": "oblique",
+      "frequency": 148.150949698626
+    },
+    {
+      "kind": "oblique",
+      "frequency": 205.809753203994
+    },
+    {
+      "kind": "oblique",
+      "frequency": 266.327214865636
+    },
+    {
+      "kind": "oblique",
+      "frequency": 120.023146719526
+    },
+    {
+      "kind": "oblique",
+      "frequency": 163.251113683268
+    },
+    {
+      "kind": "oblique",
+      "frequency": 216.932885326571
+    },
+    {
+      "kind": "oblique",
+      "frequency": 275.013468034401
+    },
+    {
+      "kind": "oblique",
+      "frequency": 144.874659135295
+    },
+    {
+      "kind": "oblique",
+      "frequency": 182.302049439764
+    },
+    {
+      "kind": "oblique",
+      "frequency": 231.609559058391
+    },
+    {
+      "kind": "oblique",
+      "frequency": 286.732486320298
+    },
+    {
+      "kind": "oblique",
+      "frequency": 95.9515879188627
+    },
+    {
+      "kind": "oblique",
+      "frequency": 146.465277777778
+    },
+    {
+      "kind": "oblique",
+      "frequency": 204.59967793671
+    },
+    {
+      "kind": "oblique",
+      "frequency": 265.393215957008
+    },
+    {
+      "kind": "oblique",
+      "frequency": 109.672423869834
+    },
+    {
+      "kind": "oblique",
+      "frequency": 155.799264850175
+    },
+    {
+      "kind": "oblique",
+      "frequency": 211.382027488476
+    },
+    {
+      "kind": "oblique",
+      "frequency": 270.656410249852
+    },
+    {
+      "kind": "oblique",
+      "frequency": 129.345517045264
+    },
+    {
+      "kind": "oblique",
+      "frequency": 170.222305089777
+    },
+    {
+      "kind": "oblique",
+      "frequency": 222.22642454794
+    },
+    {
+      "kind": "oblique",
+      "frequency": 279.208013193674
+    },
+    {
+      "kind": "oblique",
+      "frequency": 152.68717657622
+    },
+    {
+      "kind": "oblique",
+      "frequency": 188.570263459508
+    },
+    {
+      "kind": "oblique",
+      "frequency": 236.574924449892
+    },
+    {
+      "kind": "oblique",
+      "frequency": 290.758019223322
+    },
+    {
+      "kind": "oblique",
+      "frequency": 111.630179915206
+    },
+    {
+      "kind": "oblique",
+      "frequency": 157.183546970641
+    },
+    {
+      "kind": "oblique",
+      "frequency": 212.404373908721
+    },
+    {
+      "kind": "oblique",
+      "frequency": 271.455611324859
+    },
+    {
+      "kind": "oblique",
+      "frequency": 123.622936388174
+    },
+    {
+      "kind": "oblique",
+      "frequency": 165.915643540942
+    },
+    {
+      "kind": "oblique",
+      "frequency": 218.945087610773
+    },
+    {
+      "kind": "oblique",
+      "frequency": 276.603474766834
+    },
+    {
+      "kind": "oblique",
+      "frequency": 141.367792030069
+    },
+    {
+      "kind": "oblique",
+      "frequency": 179.527777777778
+    },
+    {
+      "kind": "oblique",
+      "frequency": 229.432285459373
+    },
+    {
+      "kind": "oblique",
+      "frequency": 284.976673563484
+    },
+    {
+      "kind": "oblique",
+      "frequency": 162.996821240685
+    },
+    {
+      "kind": "oblique",
+      "frequency": 197.010999959236
+    },
+    {
+      "kind": "oblique",
+      "frequency": 243.356291725162
+    },
+    {
+      "kind": "oblique",
+      "frequency": 296.301899397253
+    }
+  ]
+}
