@@ -1,11 +1,12 @@
 {
   "name": "Room Designer",
-  "version": "3.0.0",
-  "sourceCommit": "d2df9df7b238d33dd76f526ae0806ebfe1d7a68c",
+  "version": "3.0.1",
+  "sourceCommit": "91587b17f9d3a00d03d7d007f0132e8cfb89059e",
   "sourceWorkingTreeClean": true,
   "entryPoint": "dist/index.html",
   "pagesWorkflow": ".github/workflows/pages.yml",
   "defaultExample": "Hobart music studio",
+  "defaultLayout": "7.2.2",
   "runtimeDependencies": [],
   "files": {
     ".github/workflows/pages.yml": {
@@ -21,8 +22,8 @@
       "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
     },
     "README.md": {
-      "bytes": 6693,
-      "sha256": "7a9b4006e4506518e33d579d054e1eb60a3e7318237152e368fb84ed4b716476"
+      "bytes": 7883,
+      "sha256": "c5aec974fde28383025edd2d187bb3b35b312d9019005bc24f341f4bd82c4abb"
     },
     "dist/.nojekyll": {
       "bytes": 1,
@@ -30,15 +31,15 @@
     },
     "dist/advanced-ui.js": {
       "bytes": 15230,
-      "sha256": "4655083640ee0be17a0ce075b900a235728349d423b1021d23564461f21d5ee8"
+      "sha256": "b5bb4f5ffae25fe9bd8cf60d9706b9781663fdc61b28b49e60f2513d481b2259"
     },
     "dist/advanced.js": {
       "bytes": 7968,
       "sha256": "66b6c99596c605297466e66b2c330b6d878eaa96f07398dc2d45c52c2a4a6d02"
     },
     "dist/app.js": {
-      "bytes": 83742,
-      "sha256": "f3aaa957609cbd888791002390b96f647c5336df50aab53640d8e0b64b5ef4e2"
+      "bytes": 84060,
+      "sha256": "59f748a7834fcff55e24b93ec86fb32a2491fe63249325be5b2181b50bb6dd23"
     },
     "dist/boundary-profile.js": {
       "bytes": 618,
@@ -65,8 +66,8 @@
       "sha256": "ae81349ce312c0d061329470f32223052acd4b69b470ca5f431a949d4d8e09b3"
     },
     "dist/enhancements.js": {
-      "bytes": 42301,
-      "sha256": "10b3dc18f73585fb8c305fdd9a666b3def147b33967370d17a45c4f0e535580d"
+      "bytes": 42959,
+      "sha256": "4cfcc507eec6689ad6fc91d15d5e6f43b63030bd8cc18d7236ca3dc0f9f703f7"
     },
     "dist/equipment-normalization.js": {
       "bytes": 3283,
@@ -77,24 +78,36 @@
       "sha256": "d2cd89722a48a00b8e3ded44b91a6e2c5a478253172fb5b8517cff1f5b92d65b"
     },
     "dist/favicon.svg": {
-      "bytes": 241,
-      "sha256": "2f5bcf3e7719687ecbc6414f506b53e8abafac83f727a1ec251eb5ff5b80df2b"
+      "bytes": 296,
+      "sha256": "1198bac7cbd43078bff770bbf727079fc8605e96f8cecbcd2ae6f50b0fabc85e"
+    },
+    "dist/fonts/OFL.txt": {
+      "bytes": 4385,
+      "sha256": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573"
+    },
+    "dist/fonts/poppins-latin-400.woff2": {
+      "bytes": 7884,
+      "sha256": "7d93459d86585bfcdbb7e0376056226adb25821ee54b96236fe2123e9560929f"
+    },
+    "dist/fonts/poppins-latin-600.woff2": {
+      "bytes": 8000,
+      "sha256": "f4e80d9dfd374d02989b87a27b5ed4cb78fbb177c27f1478e9a8b0afb7513149"
     },
     "dist/index.html": {
-      "bytes": 991,
-      "sha256": "1ccfb5fcbcac772b924c829e4ff9ef142ced813dd9fefe4c00c13962bc79254b"
+      "bytes": 1047,
+      "sha256": "7ea0d57891bba5ddf2048af6c68d64d38cd13a522027e6fc7b597c38af18eb3f"
     },
     "dist/methodology-ui.js": {
       "bytes": 6024,
       "sha256": "3eb8e164e9fd9cdbaebda25fc1c255d1edf9def7b6c9d4f2e81d181e98a81ce8"
     },
     "dist/model.js": {
-      "bytes": 25796,
-      "sha256": "05197feaf3530947d8681eb269725eb525a7764674cd303f52343479b51db5fd"
+      "bytes": 26793,
+      "sha256": "7feba2e77858b7fb50f444d181652cae64efdefddb92edec67c882413f6feb1e"
     },
     "dist/scene3d.js": {
-      "bytes": 13482,
-      "sha256": "8d9f5472bffc960477398a1277e100e821a763042e2d43d758c298772fd6c6b0"
+      "bytes": 16357,
+      "sha256": "fc5e31061dac3b1d9e2a7ad1081d4706c81a62ac2f249c2f5188be7b46d86196"
     },
     "dist/source-ratings.js": {
       "bytes": 2021,
@@ -104,9 +117,13 @@
       "bytes": 2503,
       "sha256": "c4de96cd1e72fa239bf3f1436209362d13b92c8bc189e2f8ec242818da5d6bf8"
     },
+    "dist/studio-theme.css": {
+      "bytes": 9091,
+      "sha256": "c20ef3ec17ad3eb97d0e8a90056e9b2783476c9635ca08d090179c5440636178"
+    },
     "dist/styles.css": {
       "bytes": 31835,
-      "sha256": "164282cef1f5b264c371d022a53078cf96b27e010e96769abca297089df6ebf9"
+      "sha256": "791bbabcdfa5af72ec12ce51b9b43620f186ae21e9ffb1ad2970e312e7e47270"
     },
     "dist/workbook-feedback.js": {
       "bytes": 5076,
@@ -124,13 +141,17 @@
       "bytes": 332,
       "sha256": "e52f6dc5973ab14560e8783a8531bdaa3e4fe691e18a57ab0fb10f4c2c1184d5"
     },
+    "docs/3D_VIEWS_AND_LABELS.md": {
+      "bytes": 3999,
+      "sha256": "bb840e7af1d667033631ae7d4916d1ff928a4112dd809bd74182a622f29d6228"
+    },
     "docs/ENGINEERING_METHODS.md": {
       "bytes": 7140,
       "sha256": "55fada9086b1ce6b16c77c6b3711a42016b39cdf01b6be289061c9b6eaced26a"
     },
     "docs/RELEASE_CHECKS.md": {
-      "bytes": 1544,
-      "sha256": "2ba2b7c750216bd3a2b3d903834b099f8cbb72514e65100cdc82047d96f363ae"
+      "bytes": 3568,
+      "sha256": "c927a33b445e07261aeeb2797854ab3fcf50fde9e818c3a05526311c0837c1f2"
     },
     "docs/WORKBOOK_FEATURE_COVERAGE.md": {
       "bytes": 6743,
@@ -150,11 +171,11 @@
     },
     "package.json": {
       "bytes": 288,
-      "sha256": "3fc00f2cbaefbfec98929fbdb32283222199e20671373ee770aefd90b3cbb75d"
+      "sha256": "7757c9638ccf7e3821e297c0d381d44283e83c20674bc9c6308f929e70bc6266"
     },
     "scripts/check-pages.mjs": {
-      "bytes": 1454,
-      "sha256": "72c4c82168efe6d5f1efa7fd44d38c0d2b334a9472cfb739e8187e1f063d0bed"
+      "bytes": 1715,
+      "sha256": "44b285dea5c0004d70b055b2cd9ad34b570f23a44b0f1bac8e44ec181f9dcb1e"
     },
     "scripts/check.mjs": {
       "bytes": 747,
@@ -169,8 +190,8 @@
       "sha256": "697cb6360bcc16e535d7a3a489333c82f7648d8d56f250533b964f992ccc4bc8"
     },
     "scripts/package-download.py": {
-      "bytes": 2363,
-      "sha256": "d5e4e2a2c14d7dfc7a768e8b05366f83d915b663240046aaf30b9abdc64dd527"
+      "bytes": 2387,
+      "sha256": "7c21c691abf3fbe84e80adf46e27b1e9026cf030b76b862e48601b74f87ebbf9"
     },
     "scripts/read-xlsb.py": {
       "bytes": 3097,
@@ -185,8 +206,8 @@
       "sha256": "5666131f00f1d23f3e84e2497dba6a0478be0c1cd14951e6f9096fa298e54416"
     },
     "tests/engineering-methods.test.js": {
-      "bytes": 13099,
-      "sha256": "4e40e07e81eb9eb2b0d94c5c1ef903817805b2bb12723a15229d25bc4494dd98"
+      "bytes": 13150,
+      "sha256": "3bc7a49ff829fd6396c21422acc30c6c0b6a707e890c11a34b79ef3fa9296fe2"
     },
     "tests/fixtures/boundary-response-cache.json": {
       "bytes": 445,
@@ -211,6 +232,10 @@
     "tests/model.test.js": {
       "bytes": 8832,
       "sha256": "f16fe894ef83457540e56827bec93735649f5d3c9ee9fb6d105ed3952f834db1"
+    },
+    "tests/scene-orientation.test.js": {
+      "bytes": 11289,
+      "sha256": "48190a86e2c98fdaf3ebfe51fc24c8e078ab947f27d675aec4a3690be43f5dbd"
     }
   }
 }

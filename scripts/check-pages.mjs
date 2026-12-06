@@ -12,6 +12,7 @@ for(const name of modules){const source=readFileSync(join(root,name),'utf8');
 }
 const html=readFileSync(join(root,'index.html'),'utf8');
 for(const match of html.matchAll(/(?:src|href)=["']([^"']+)["']/g))local(root,match[1]);
+for(const name of readdirSync(root).filter(n=>n.endsWith('.css'))){const css=readFileSync(join(root,name),'utf8');for(const match of css.matchAll(/url\(\s*['"]?([^'"\s)]+)['"]?\s*\)/g))if(!match[1].startsWith('data:'))local(dirname(join(root,name)),match[1]);}
 for(const name of ['catalogue','room-ratios','workbook-rules','workbook-geometry'])local(root,'data/'+name+'.json');
 if(/(?:src|href)=["']\//.test(html))throw Error('Root-relative assets will fail on a GitHub project URL.');
 const workflow=readFileSync('.github/workflows/pages.yml','utf8');

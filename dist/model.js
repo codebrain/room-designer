@@ -2,7 +2,7 @@ import {sourceSensitivityCorrection} from './source-ratings.js';
 import {workbookFeedback} from './workbook-feedback.js';
 import {calculationSpeed,engineeringMethod,referenceRTForRoom} from './calculation-policy.js';
 export const SCHEMA_VERSION = 1;
-export const LAYOUTS = ['2.0','2.1','5.1.2','5.1.4','7.1.2','7.1.4','7.1.6','9.1.4','9.1.6'];
+export const LAYOUTS = ['2.0','2.1','5.1.2','5.1.4','7.1.2','7.2.2','7.1.4','7.1.6','9.1.4','9.1.6'];
 export const BANDS = [125,250,500,1000,2000,4000,8000];
 export const FT = 3.28083989501312;
 export const clone = v => JSON.parse(JSON.stringify(v));
@@ -21,7 +21,7 @@ export function acousticProject(p){const room=acousticRoom(p),offset=p.advanced?
 export function defaultProject(catalogue) {
   const find = name => catalogue.speakers.find(s=>s.name===name)?.id || null;
   const p = {
-    schemaVersion:SCHEMA_VERSION, calculationRevision:2, name:'Hobart music studio', description:'', preset:'Hobart music studio example', purpose:'music', units:'metric',
+    schemaVersion:SCHEMA_VERSION, calculationRevision:2, name:'Untitled room', description:'', preset:'New room', purpose:'music', units:'metric',
     room:{length:8,width:5.625,height:2.7}, listener:{x:0,y:3.04,z:1.2},
     layout:'7.1.4', radius:2.37, ceilingInset:0.25, monitoring:79, headroom:20, surroundOffset:3,
     speed:343, commissioningSpeed:340, rt60:0.25, cluster:true,
@@ -34,6 +34,14 @@ export function defaultProject(catalogue) {
   for(const g of p.speakers) g.modelId = g.id==='LR'?find('ATC SCM110ASL Pro'):g.id==='LFE'?find('ATC SCM0.1-15'):find('Neumann KH 120 II');
   return upgradeProject(p);
 }
+
+export function hobartDemoProject(catalogue){
+ const p=defaultProject(catalogue);p.name='Hobart music studio';p.preset='Hobart music studio demo';p.layout='7.2.2';p.cluster=false;p.advanced.placementMethod='circle';relayout(p);
+ const monitor=catalogue.speakers.find(s=>s.name==='Neumann KH 120 II')?.id||null;
+ for(const g of p.speakers)if(!g.modelId)g.modelId=monitor;
+ return p;
+}
+export const linkedPair=g=>g?.labels?.length===2&&(g.id!=='LFE'||g.mirrorPair===true);
 
 export function generateLayout(p) {
   const [bed,subs,top] = p.layout.split('.').map(Number);
@@ -55,7 +63,7 @@ export function generateLayout(p) {
     if(top===6)group('LTM','Top middle',['Ltm','Rtm'],l.x+xTop,l.y,zTop);
     group('LTR','Top rear',['Ltr','Rtr'],l.x+xTop,l.y+dz,zTop);
   }
-  if(subs)group('LFE','LFE subwoofer',['LFE'],Math.max(-room.width/2+0.3,l.x-r*0.8),Math.max(0.3,l.y-r),0.3,{gain:0});
+  if(subs)group('LFE','LFE subwoofer',subs===1?['LFE']:Array.from({length:subs},(_,i)=>'LFE'+(i+1)),Math.max(-room.width/2+0.3,l.x-r*0.8),Math.max(0.3,l.y-r),0.3,{gain:0,...(subs===2?{mirrorPair:true}:{})});
   return groups;
 }
 
@@ -70,7 +78,7 @@ export function relayout(p) {
 export function expandSpeakers(p) {
   return p.speakers.filter(g=>g.enabled).flatMap(g=>g.labels.map((label,i)=>({
     ...g,groupId:g.id,id:label,label,
-    x:g.id!=='LFE' && g.labels.length===2 && i===1? -g.x:g.x,
+    x:linkedPair(g)&&i===1? -g.x:g.x,
   })));
 }
 
@@ -154,6 +162,7 @@ export function designFeedback(p,speakers) {
   const lowestTop=Math.min(...top.map(s=>s.z));
   for(const s of speakers.filter((s,i,a)=>a.findIndex(t=>t.groupId===s.groupId)===i)){
     const gid=s.groupId, isTop=top.includes(s),isSub=['LFE','BM'].includes(gid);
+    if(s.labels.length===2&&/^L/.test(s.labels[0])&&/^R/.test(s.labels[1])&&s.x>=0)add(`handedness-${gid}`,`${s.name}: review left / right positions`,'The saved left channel is on or to the right of room centre. Check X coordinates with the listener facing the front wall. Channel identities and saved positions have been kept.', 'warning',s.id);
     const range=gid==='LR'?[20,45]:gid==='LS'?[90,p.layout.startsWith('5')?120:110]:gid==='LRS'?[120,160]:gid==='LS1'?[70,95]:gid==='LS2'?[105,130]:null;
     if(range && (s.azimuth<range[0]-0.05 || s.azimuth>range[1]+0.05))add(`angle-${gid}`,`${s.name}: horizontal angle`,`${s.azimuth.toFixed(1)}° is outside ${range[0]}–${range[1]}°.`, 'warning',s.id);
     if(gid==='LTF' && (s.longitudinal<30 || s.longitudinal>60))add(`front-${gid}`,'Top front: elevation angle',`Longitudinal angle is ${s.longitudinal.toFixed(1)}°; workbook range is 30–60°.`, 'warning',s.id);
@@ -176,7 +185,7 @@ export function designFeedback(p,speakers) {
   if(w&&side&&side.azimuth-w.azimuth<30)add('wide-side','Wide / surround spacing','The workbook recommends at least 30° between front wides and side surrounds.');
   if(side&&rear&&rear.azimuth-side.azimuth<30)add('side-rear','Side / rear spacing','The workbook recommends at least 30° between side and rear surrounds.');
   const workbook=workbookFeedback(p,speakers);if(!workbook)return warnings;
-  const retained=warnings.filter(w=>w.key==='volume'||w.key==='models'||/^(bounds|zero|distance|delay|amp-missing|amp-range)-/.test(w.key)).map(w=>({...w,category:'App checks'}));
+  const retained=warnings.filter(w=>w.key==='volume'||w.key==='models'||/^(bounds|zero|distance|delay|amp-missing|amp-range|handedness)-/.test(w.key)).map(w=>({...w,category:'App checks'}));
   if(workbook.errors.length)retained.push({key:'rules-unmapped',title:'Workbook feedback incomplete',detail:workbook.errors.map(e=>e.id+': '+e.error).join('; '),severity:'error',category:'App checks'});
   return [...retained,...workbook.warnings];
 }
@@ -257,6 +266,7 @@ export function validateProject(p) {
     if(!groupIds.has(s.id)||ids.has(s.id))throw Error('The speaker group identifiers are invalid.');ids.add(s.id);
     if(typeof s.name!=='string'||s.name.length>200||!['x','y','z'].every(k=>finite(s[k],-200,200)) || !finite(s.gain,0,4)||!finite(s.latency,0,10000)||typeof s.enabled!=='boolean')throw Error('A speaker has invalid parameters.');
     if(!Array.isArray(s.labels)||s.labels.length<1||s.labels.length>6||s.labels.some(l=>typeof l!=='string'||!/^\w{1,10}$/.test(l)||labels.has(l)))throw Error('Speaker channel labels are invalid.');
+    if(s.mirrorPair!==undefined&&typeof s.mirrorPair!=='boolean')throw Error('The subwoofer arrangement is invalid.');
     s.labels.forEach(l=>labels.add(l));
   }
   if(!Array.isArray(p.customSpeakers)||p.customSpeakers.length>500||!Array.isArray(p.customAmps)||p.customAmps.length>500)throw Error('The custom equipment list is invalid.');

@@ -1,6 +1,6 @@
-# Room — Audio Design Workspace
+# Room Designer
 
-A complete static audio-room design app, with **Hobart music studio** as its default/example title. Version 3.0.0 includes documented engineering improvements over the supplied HE/Music workbook, a workbook-reference profile, interactive 3D, equipment selection, acoustic analyses and commissioning tools.
+A complete static audio-room design app. **Room Designer** is the application name; **Hobart music studio** is the included **7.2.2 demo room** (seven ear-level channels, two mirrored subwoofers and two overheads). Version 3.0.1 includes documented engineering improvements over the supplied HE/Music workbook, a workbook-reference profile, interactive 3D, equipment selection, acoustic analyses and commissioning tools.
 
 All runtime files and catalogue data are included. There is no backend, account login, API key, npm dependency installation or build step. GitHub Pages serves the app directly from `dist/`.
 
@@ -60,6 +60,16 @@ npm test
 - Room modes, axial patterns, six-boundary reflection paths, geometric attenuation/manual override, comb responses through 1/2/20 kHz, boundary transfer comparison, original Salford/Bolt data and trial ratios.
 - Commissioning checklist, RT60 readings and comparison, restored source reference bounds, ITU references, Student t/source/normal statistics, measured arrivals/distances and individual/paired delays.
 - Autosave and Undo, JSON backup, cached-value XLSB/XLSX import, CSV schedule, printable report/PDF and 3D PNG.
+
+## Appearance and 3D views
+
+The black, white and amber interface and bundled Poppins typography take inspiration from the Future State Studios website. Fonts are served locally; the app makes no font-service requests. Poppins is included under the SIL Open Font License in `dist/fonts/OFL.txt`. No studio photographs or logo are required.
+
+The room workspace opens in the elevated **Rear** 3D view, looking toward the front wall. Front and Side views use a higher elevation; Top agrees with the 2D plan. Left/right labels are listener-relative, facing the front wall. Leader lines connect labels to their own acoustic centres; clicking or dragging a label acts on that speaker.
+
+Use **Presets → Hobart music studio** to load the updated demo if an older project is already autosaved. Existing projects keep their coordinates, equipment and measurements. **New room** creates an untitled starting point. The demo has two distinct mirrored LFE positions; older multi-unit shared-position projects retain their original arrangement.
+
+See [3D_VIEWS_AND_LABELS.md](docs/3D_VIEWS_AND_LABELS.md).
 
 ## Methods and improvements
 

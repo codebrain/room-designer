@@ -1,3 +1,18 @@
+# Version 3.0.1 release checks
+
+6 December 2026. Application name: **Room Designer**. Included demo: **Hobart music studio · 7.2.2**.
+
+- 87 automated tests cover the existing numerical/import/reference cases plus camera handedness, all named views and arbitrary orbits, all supported layouts and optional groups, both source coordinate unit conventions, coincident LFE labels, label-aware selection and mirrored dragging, label grab offsets, crossed-pair warnings, and the 7.2.2 demo with two distinct subwoofer positions.
+- Label selection tests include 300 × 490 and 900 × 550 canvases and every preset. They verify every label selects its own speaker and its anchor projects that speaker's actual coordinates.
+- Syntax/JSON checks, whitespace checks and GitHub Pages dependency/workflow checks include the bundled CSS/font assets.
+- Live desktop preview checks cover Rear, Front, Side and Top orientation, expanded view, clicking the Rtf label and the matching inspector, equipment, acoustics, commissioning, the design report and the methods dialog. The demo preset, mirrored subwoofer coordinate edits, shared-position selector and Undo were also checked in the browser; the prior saved project was restored. Responsive canvas tests are automated; a real mobile device has not been tested.
+- The new 7.2.2 demo uses circular placement and uncoupled group output estimation. New JSON retains its mirrored subwoofer arrangement. Existing multi-unit source imports keep their shared reference-position behavior.
+- The portable download is verified after clean extraction without Sites metadata and includes a per-file SHA-256 manifest.
+
+The styling and camera changes do not constitute native Excel validation. The original source workbook's five automatic .4/.6 layouts remain distinct from added browser layouts, including 7.2.2. Native Excel/VBA runtime equivalence and exhaustive end-to-end migration remain unverified. Actual deployment in the user's GitHub repository has not been executed.
+
+## Previous release
+
 # Version 3.0.0 release checks
 
 6 December 2026. Default/example title: **Hobart music studio**.

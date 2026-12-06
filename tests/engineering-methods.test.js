@@ -87,8 +87,8 @@ test('old project migration preserves explicit methods and rejects invalid new a
  const p=project();delete p.calculationRevision;delete p.advanced.analysisMethod;delete p.advanced.linkPropagationSpeed;p.advanced.statsMode='workbook';p.speed=347;p.commissioningSpeed=338;model.validateProject(p);assert.equal(p.advanced.statsMode,'workbook');assert.equal(calculationSpeed(p,'commissioning'),338);
  p.advanced.temperature='bad';assert.throws(()=>model.validateProject(p),/Sound-speed/);
 });
-test('Hobart music studio is the default and replaces the old example title without changing custom titles',()=>{
- const p=project();assert.equal(p.name,'Hobart music studio');p.name='Future State Studios';p.preset='Future State example';const geometry=model.clone(p.speakers);model.validateProject(p);assert.equal(p.name,'Hobart music studio');assert.equal(p.preset,'Hobart music studio example');assert.deepEqual(p.speakers,geometry);
+test('Hobart music studio is a named demo; generic projects and custom titles are independent',()=>{
+ const p=project();assert.equal(p.name,'Untitled room');assert.equal(model.hobartDemoProject(cat).name,'Hobart music studio');p.name='Future State Studios';p.preset='Future State example';const geometry=model.clone(p.speakers);model.validateProject(p);assert.equal(p.name,'Hobart music studio');assert.equal(p.preset,'Hobart music studio example');assert.deepEqual(p.speakers,geometry);
  p.name='My custom room';model.validateProject(p);assert.equal(p.name,'My custom room');
 });
 test('method notes distinguish improvements, conversion fixes and remaining limitations',()=>{
