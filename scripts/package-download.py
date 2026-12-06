@@ -4,7 +4,7 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
-parser.add_argument('--output',type=Path,default=root.parent/'Room_Designer_GitHub_Pages_v3.0.1.zip')
+parser.add_argument('--output',type=Path,default=root.parent/'Room_Designer_GitHub_Pages_v3.2.0.zip')
 args=parser.parse_args()
 files=[]
 for name in ['dist','scripts','tests','docs','.github']:

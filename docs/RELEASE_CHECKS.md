@@ -1,3 +1,33 @@
+# Version 3.2.0 release checks
+
+6 December 2026. A/B comparisons, independent subwoofers, listening-area analysis and Undo/Redo.
+
+- 137 automated tests pass, including the previous 111 and 26 new cases for snapshot integrity/import validation, parser/interpolation/level matching, independent subs, 3D cancellation, sub count/layout migration, individual output/delay treatment, spatial bounds, independent response equations/invariants and complete-state history.
+- Syntax/JSON, whitespace and GitHub Pages checks pass. The portable app includes 27 ES modules using relative assets and no runtime dependencies.
+- Live browser checks verify A/B capture, restore and persistence after reload; synthetic measurements 3 dB apart, B−A and explicit −3 dB level matching; CSV and JSON download contents; separate sub XYZ edits and 3D dragging without moving the partner; Ctrl+Z, Ctrl+Shift+Z and native text undo; per-unit gain; 3×3/7×7 grids, point selection, listening CSV and the A/B report record.
+- JSON exported through the browser was independently validated and contains both saved designs, both measurement traces and independent unit positions. CSV contents were checked for row counts, numeric values and level offsets. Synthetic QA measurements are not shipped as room measurements.
+- Listening-area results use an independent truncated, uniformly damped rectangular modal model. Equation checks, reciprocity, coherent cancellation and energy-average tests do not constitute measured-room or REW numerical validation. Levels are relative model values; assumptions, source/filter conventions and computation limits are documented in COMPARISON_AND_LISTENING_AREA.md and the UI.
+- Visible Undo/Redo controls cover up to 50 completed project states within a memory budget. Ctrl/Cmd shortcuts are handled by the app outside editable drafts/dialogs. Ctrl shortcuts were checked in Chrome; Cmd mapping is covered by automated event tests. In-memory history resets on reload; saved A/B slots persist.
+- No irregular-room or treatment editor is added. Existing source features, presets and source audits remain included. Native Excel/VBA equivalence, real mobile-device operation and deployment in the user's own GitHub repository remain unverified.
+- The complete archive is checked after clean extraction and includes a per-file SHA-256 manifest, source commit and no Sites metadata.
+
+## Previous releases
+
+# Version 3.1.0 release checks
+
+6 December 2026. Application name: **Room Designer**. Included demo: **Hobart music studio · 7.2.2**.
+
+- 111 automated tests pass. Existing numerical, import, feedback and 3D checks remain; new cases cover all 17 presets, linked-pair centre crossings and cancellation, listener-relative signed azimuth, separate home/professional Dolby guidance, overhead plane angles, rear arrays, analytic modal fields and audio lifecycle.
+- Syntax/JSON, whitespace and GitHub Pages dependency/workflow checks pass. The portable app includes 21 ES modules and bundled fonts with relative asset paths.
+- Live browser checks cover 2.0, 2.1 and Atmos preset selection/filtering; R-to-L dragging in both 3D and top plan with Undo; home/professional placement notes and the report table; chart-to-mode selection, volume/slice rendering, slice position, next-mode selection and Play/Stop state. Actual calibrated acoustic output and a physical mobile device were not tested.
+- The mode explorer uses a normalized single-mode rigid rectangular-room eigenfunction. Pressure phase colours, listener magnitude and tones do not predict measured SPL, damping, treatment performance or nonrectangular-room behaviour. AMROC is credited for interaction inspiration; its code is not incorporated.
+- Dolby guidance cites current primary home and professional references independently of the workbook calculation profile. A discrepancy between professional wide-angle prose and its diagram is disclosed. The app does not claim Dolby certification.
+- The complete download is verified after clean extraction, with per-file SHA-256 hashes and no Sites metadata. Actual deployment in the user's GitHub repository has not been executed.
+
+Native Excel/VBA runtime equivalence and exhaustive end-to-end migration remain unverified. These additions do not change that limitation. Previous source audits and engineering-method documentation remain included.
+
+## Previous releases
+
 # Version 3.0.1 release checks
 
 6 December 2026. Application name: **Room Designer**. Included demo: **Hobart music studio · 7.2.2**.

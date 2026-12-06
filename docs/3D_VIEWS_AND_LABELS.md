@@ -38,7 +38,7 @@ Clicking a label selects that channel. Dragging it preserves the original grab o
 
 The Hobart music studio **7.2.2 demo** has seven ear-level channels, LFE1/LFE2 at two mirrored positions and Ltm/Rtm overheads. Its subwoofer arrangement is explicitly stored as `mirrorPair: true`; legacy projects without that flag retain shared reference coordinates. The inspector lets a two-unit LFE group choose either arrangement. Mirrored separated units use the uncoupled group estimate by default; this remains a simplified output estimate, not a phase/interference simulation.
 
-Manual coordinates can deliberately cross a pair over room centre. A new review warning identifies left/right pairs on the wrong side of that centre without rewriting their identities or positions. Pairs remain symmetric about **room centre**, including when the listener is laterally offset.
+Version 3.1.0 makes channel identity follow room side during dragging, coordinate editing and keyboard movement: a dragged right cabinet becomes the left channel after crossing X=0, and its partner becomes right. Selection follows the dragged cabinet. Existing crossed imports are retained and flagged until moved/edited. Pairs remain symmetric about **room centre**, including when the listener is laterally offset.
 
 ## Verification
 
