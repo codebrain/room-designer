@@ -1,7 +1,18 @@
-// Analytic rigid-boundary rectangular-room eigenfunction. This is not a measured SPL map.
+import {numericalPressure} from './numerical-results.js';
+import {roomBounds,roomMetrics,pointInRoom} from './room-geometry.js';
+// Analytic or finite-element rigid-boundary eigenfunction; never a measured SPL map.
 // Modal indices x/y/z mean length/width/height; spatial coordinates X/Y/Z mean width/length/height.
-export function modePressure(mode,room,[x,y,z]){return Math.cos(mode.x*Math.PI*y/room.length)*Math.cos(mode.y*Math.PI*(x+room.width/2)/room.width)*Math.cos(mode.z*Math.PI*z/room.height);}
+export function modePressure(mode,room,[x,y,z]){if(mode.type==='numerical')return numericalPressure(mode,[x,y,z]);return Math.cos(mode.x*Math.PI*y/room.length)*Math.cos(mode.y*Math.PI*(x+room.width/2)/room.width)*Math.cos(mode.z*Math.PI*z/room.height);}
 export function modeSamples(mode,room,kind='volume',slice=.5){
+ if(mode.type==='numerical'){
+  const b=roomBounds(room),h=roomMetrics(room).maxHeight,samples=[],nx=kind==='volume'?18:34,ny=kind==='volume'?26:40,nz=kind==='volume'?12:28;
+  const put=(x,y,z)=>{if(!pointInRoom(room,{x,y,z}))return;const point=[x,y,z],pressure=numericalPressure(mode,point);if(pressure!==null)samples.push({point,pressure});};
+  if(kind==='volume')for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)put(b.minX+i*room.width/nx,b.minY+j*room.length/ny,k*h/nz);
+  else if(kind==='height')for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)put(b.minX+i*room.width/nx,b.minY+j*room.length/ny,slice*h);
+  else if(kind==='length')for(let i=0;i<=nx;i++)for(let k=0;k<=nz;k++)put(b.minX+i*room.width/nx,b.minY+slice*room.length,k*h/nz);
+  else if(kind==='width')for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)put(b.minX+slice*room.width,b.minY+j*room.length/ny,k*h/nz);
+  return samples;
+ }
  const samples=[],nx=kind==='volume'?18:34,ny=kind==='volume'?26:40,nz=kind==='volume'?12:28;
  const put=(x,y,z)=>{const point=[x,y,z];samples.push({point,pressure:modePressure(mode,room,point)});};
  if(kind==='volume'){for(let i=0;i<=nx;i++)for(let j=0;j<=ny;j++)for(let k=0;k<=nz;k++)put(-room.width/2+i*room.width/nx,j*room.length/ny,k*room.height/nz);}

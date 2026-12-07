@@ -12,17 +12,17 @@ The reference RT60 method uses the first ten rows for sample standard deviation/
 
 ## Geometry and angles
 
-Speaker positions use metres internally. X is measured from the room centre line, Y from the working front wall and Z above the floor. Displaying feet changes the units, not the physical geometry.
+Speaker positions use metres internally. X/Y use a fixed plan origin and Z is above the floor. Standard rectangles start with X = 0 at the centre line and Y = 0 at the front wall. Custom plans retain their entered coordinates. Displaying feet changes the units, not the physical geometry.
 
 Distance is the straight-line distance from the listener to the speaker's acoustic centre. Signed azimuth is measured from the listener's forward direction: negative left, positive right. Elevation is the vertical angle above the listener's horizontal plane. Longitudinal and lateral overhead angles are projections onto different vertical planes and are not interchangeable with true 3D elevation.
 
-The camera changes only the view. Linked pairs mirror about the room centre even when the listener is offset. Cabinet shapes and coverage overlays are schematic.
+The camera changes only the view. Linked pairs mirror about the configured design axis even when the listener is offset. Front rotation changes the angular reference, not the physical room shape. Cabinet shapes and coverage overlays are schematic.
 
 ## Sound speed and enclosure
 
 Physical assumptions include the speed of sound, an optional dry-air temperature estimate and the option to use a separate commissioning speed. Reports record the selected settings. Use consistent propagation assumptions when comparing alternatives.
 
-Acoustic analyses use the physical enclosure if its override is enabled; otherwise they use the working dimensions. The front offset maps working-space coordinates into the enclosure. A different enclosure does not move the designed speakers.
+Acoustic analyses use the physical enclosure if its override is enabled; otherwise they use the working geometry. Applying a polygonal/sloped room disables the rectangular override. The front offset maps working-space coordinates into the enclosure. A different enclosure does not move the designed speakers.
 
 ## Equipment output and reserve
 
@@ -34,7 +34,15 @@ Passive-system estimates also depend on sensitivity, load and amplifier rating i
 
 ## Modes and pressure display
 
-Mode frequencies and pressure patterns describe an ideal rigid rectangular room. Axial modes vary along one axis; tangential modes along two; oblique modes along three.
+Standard rectangular rooms use analytical rigid-boundary modes. Axial modes vary along one axis; tangential modes along two; oblique modes along three.
+
+Polygonal rooms and sloped ceilings use three-dimensional linear tetrahedral finite elements with a consistent mass matrix. The mesh follows the floor polygon, vertical walls and a single planar ceiling. The ceiling has independent rises along X and Y; volume integrates its height over the actual floor polygon.
+
+The rigid-boundary eigenproblem is `K φ = λ M φ`; frequency is `c sqrt(λ) / (2π)`. The spatially constant zero-frequency mode is excluded from the mode list and retained for response synthesis. Mass-normalised fields are calculated with block shift-invert Krylov projection, a preconditioned conjugate-gradient linear solve, double reorthogonalisation and eigenpair residual checks. Numerical modes use an index, not rectangular axial/tangential/oblique classifications.
+
+Mesh spacing, maximum mode count, frequency limit and memory budget bound the calculation. The active result reports its actual coverage. A residual is an algebraic convergence measure; mesh convergence must be assessed separately. The finer-mesh comparison describes ordered frequency changes and can be affected by near-degenerate modes. Finite-element interpolation supplies source/receiver coupling and field displays; it is not an absorption or damping model.
+
+Validation compares rectangular low modes against their analytical frequencies and checks three numerical cases against independently assembled NumPy/SciPy matrices and ARPACK eigenpairs. Agreement on the same mesh does not establish real-room accuracy or replace mesh refinement and measurements.
 
 The volume and slices display a normalised single-mode pressure field. Amber and cyan represent opposite pressure phase, not positive and negative quality. The listener magnitude is not calibrated SPL, and the plot does not model actual damping or construction.
 
@@ -42,9 +50,9 @@ Tone playback reproduces the selected frequency through the browser's audio outp
 
 ## Listening-area response
 
-The analysis sums complex source pressures using a damped rectangular modal model. Sources include the selected subs, idealised L/R mains or both. Gain, delay, polarity, low-pass and entered hardware latency affect the model. The combined source option assumes correlated drive signals.
+The analysis sums complex source pressures using analytical rectangular modes or cached mass-normalised finite-element modes, with an explicit uniform decay assumption. Sources include the selected subs, idealised L/R mains or both. Gain, delay, polarity, low-pass and entered hardware latency affect the model. The combined source option assumes correlated drive signals.
 
-One entered modal decay applies across the model. The displayed analysis covers 20–200 Hz. Mains are ideal reference sources without manufacturer low-frequency roll-off or mains crossover modelling. Treatment, directivity, room correction and irregular geometry are not included.
+One entered modal decay applies across the model. Rectangular analysis covers 20–200 Hz. Numerical response uses frequencies up to two-thirds of the computed modal coverage, capped at 200 Hz; the displayed band and map frequency must fit that basis. Mains are ideal reference sources without manufacturer low-frequency roll-off or mains crossover modelling. Treatment losses, detailed directivity and room correction are not included.
 
 Each grid point is evaluated before an energy average is calculated across seats. The map shows level relative to that average at the selected frequency. The response envelope and spread metrics describe seat variation, not confidence or absolute quality. Levels are relative model values, not calibrated SPL or a speaker-output prediction.
 
@@ -52,9 +60,15 @@ Points outside the enclosure or within 0.5 m of a source are excluded and counte
 
 ## Reflections and boundary comparison
 
-First-order paths use the selected source, receiver and a single rectangular boundary. The comb response combines direct and reflected components using the chosen delay and amplitude assumptions. Geometric amplitude includes path attenuation and a surface amplitude coefficient; manual amplitude is also available.
+First-order paths use the selected source, receiver and one finite planar surface. For custom plans, the bounce point must be on the actual polygonal room boundary and both legs must stay inside it. Ceiling reflections use its true two-axis plane. Concave geometry can obstruct a path. The comb response combines direct and reflected components using the chosen delay and amplitude assumptions. Geometric amplitude includes path attenuation and a surface amplitude coefficient; manual amplitude is also available.
 
-Boundary comparisons use each selected speaker-to-boundary distance, with empirical low-frequency and cabinet terms. These estimates do not account for all simultaneous boundaries, full directivity, treatment or construction. A calculated cancellation frequency is a planning clue, not a prediction of its measured depth.
+The separate boundary-comparison heuristic is restricted to rectangular rooms. It uses each selected speaker-to-boundary distance, with empirical low-frequency and cabinet terms. These estimates do not account for all simultaneous boundaries, full directivity, treatment or construction. A calculated cancellation frequency is a planning clue, not a prediction of its measured depth.
+
+## Flush mounting
+
+A flush-mounted channel is a boundary source at its acoustic centre on a selected wall, with schematic cabinet orientation along the inward wall normal. Its own wall's image reflection is omitted in the first-order path model. Numerical modal coupling evaluates the source at the boundary, retaining its boundary-coupling effect. No additional mounting gain is automatically applied to the modal response. Catalogue output/headroom retains its separately entered gain convention.
+
+This ideal rigid-baffle model does not resolve a finite cabinet aperture, baffle diffraction, manufacturer equalisation or loudspeaker loading. Other walls, floor, ceiling and room modes remain. Wall-mounted sources with a stand-off remain inside the enclosure and retain applicable reflections.
 
 ## RT60 readings and statistics
 
@@ -80,4 +94,4 @@ Measured response, measured RT60 and modelled bass remain separate results. Capt
 
 ## Room ratios
 
-Ratio maps compare actual and trial dimensions with sampled proportion regions and a geometric boundary. Trial dimensions leave the current room unchanged. Classification is a screening aid and does not include speaker/listener placement, construction or treatment.
+Ratio maps apply to rectangular rooms only. They compare actual and trial dimensions with sampled proportion regions and a geometric boundary. Trial dimensions leave the current room unchanged. Classification is a screening aid and does not include speaker/listener placement, construction or treatment.

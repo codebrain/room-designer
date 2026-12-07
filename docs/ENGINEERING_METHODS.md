@@ -24,7 +24,7 @@ Reflection delay, amplitude, null and spacing readouts use the same effective st
 
 ## Interpretation limits
 
-Dolby reference is a selected comparison profile, not complete Dolby standards coverage or official approval. Rectangular models, generic rating conversions and first-order reflections do not establish measured-room accuracy. Manufacturer test conditions remain material assumptions. Main-source roll-off, mains crossovers, treatment, full directivity and room correction are not included in listening-area analysis.
+Dolby reference is a selected comparison profile, not complete Dolby standards coverage or official approval. Ideal rigid-boundary analytical/numerical models, generic rating conversions and first-order reflections do not establish measured-room accuracy. Manufacturer test conditions remain material assumptions. Main-source roll-off, mains crossovers, treatment, full directivity and room correction are not included in listening-area analysis.
 
 ## Response plotting
 

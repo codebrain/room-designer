@@ -1,3 +1,4 @@
+import {roomMetrics} from './room-geometry.js';
 export const METHOD_REVISION = '2026.12';
 export const engineeringMethod = p => p.advanced?.analysisMethod !== 'workbook';
 export const methodLabel = p => engineeringMethod(p) ? 'Engineering methods' : 'Dolby reference';
@@ -15,7 +16,7 @@ export function speedFromTemperature(celsius) {
   if (!Number.isFinite(celsius)||celsius< -20||celsius>60) throw Error('Enter an air temperature between −20 and 60 °C.');
   return Math.sqrt(1.4*287.05*(celsius+273.15));
 }
-export const referenceRTForRoom = room => .25*Math.cbrt(room.length*room.width*room.height/100);
+export const referenceRTForRoom = room => .25*Math.cbrt(roomMetrics(room).volume/100);
 
 export const METHOD_CHANGES = [
   {id:'statistics',kind:'Improvement',title:'Uncertainty uses every reading',before:'The Dolby reference profile uses the first ten rows for SD/count, an all-row mean and a one-sided normal coefficient.',after:'New projects use all valid readings and a two-sided Student t interval for the mean. Dolby reference and normal-z methods remain selectable.',why:'Uses one consistent sample and accounts for estimated variance. Independence and approximate normality are assumptions.',source:'https://www.itl.nist.gov/div898/handbook/eda/section3/eda352.htm'},

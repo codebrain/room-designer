@@ -39,3 +39,5 @@ On Windows, `py -m http.server 8080 --directory dist` is also suitable. Open `ht
 Use a current browser with JavaScript, ES modules, Web Workers, Canvas and `DecompressionStream` support. GitHub Pages supplies HTTPS.
 
 Autosave is specific to the browser and site address, including the local server's port. Keep JSON backups before clearing storage, changing hosts or leaving a private browsing session. The included guide and fonts make no external service requests.
+
+Numerical room modes run in a Web Worker on the visitor's device; no calculation server is required. Larger or finer meshes take more time and memory. Keep the tab open while solving. Mesh fields are session caches; reopening an exported design requires recalculation. Geometry, solver settings, measurements and A/B definitions remain in JSON backups.

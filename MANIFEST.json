@@ -1,7 +1,7 @@
 {
   "name": "Room Designer",
-  "version": "3.4.0",
-  "sourceCommit": "2cc33d6c684c331acc9153f4fbce372feb27e14f",
+  "version": "4.0.0",
+  "sourceCommit": "f74f248ac78f8f6deb5c72c2daf99c904c45ed3e",
   "sourceWorkingTreeClean": true,
   "entryPoint": "dist/index.html",
   "userGuide": "dist/guide.html",
@@ -29,8 +29,8 @@
       "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b"
     },
     "README.md": {
-      "bytes": 4321,
-      "sha256": "f6d470b83ec2e5b323c4b7d5c349b7a270d55d2b5cd8a7e19e418cafab54d846"
+      "bytes": 5892,
+      "sha256": "84067f722c80699b2ff5c03d62b5c4872e3e9866d04a9965a72ccafc0141e762"
     },
     "dist/.nojekyll": {
       "bytes": 1,
@@ -41,24 +41,24 @@
       "sha256": "688c525a68dc072f0c20efd9b1719a1ca98b017a9d9e469ce677abb74aed9e79"
     },
     "dist/advanced.js": {
-      "bytes": 8021,
-      "sha256": "f1dfe301ea8b831e76cfe6516ab8fa6d647d86742eff76445b64862c7fbec893"
+      "bytes": 8290,
+      "sha256": "731ebd465ad8411c92afc1592c2d052fe819dd3e89ef0b79e99968740c3c9c03"
     },
     "dist/app.js": {
-      "bytes": 83607,
-      "sha256": "9d77b9284c7252bb8f88d7cf75e7549379de466d0bae8b1f659bd878af9e1b8e"
+      "bytes": 93802,
+      "sha256": "efe0a0c54986546f8baad3c9830e583928b2f0677fb22e215fd25a7cb50ed507"
     },
     "dist/boundary-profile.js": {
       "bytes": 618,
       "sha256": "63dd9fc24241305f6609862343608b641a1b857892ce6240f086807a7fc7371d"
     },
     "dist/calculation-policy.js": {
-      "bytes": 7709,
-      "sha256": "f685e252f58ffb4a9b8506ecf56a3f55485649a413e10ef92f2fdf7338256ff6"
+      "bytes": 7747,
+      "sha256": "867d13641262d569702100591841af691484314896f7a6515d2a3623ee548f98"
     },
     "dist/calculations.html": {
-      "bytes": 11144,
-      "sha256": "6fe11d040e4f9826797cc380bd4684ac597ce0ae767bfbc0ae214b42788165b5"
+      "bytes": 14404,
+      "sha256": "9939e5f1949777915dc023c633675f07203327f192fb8920b4d7a6c72c36427c"
     },
     "dist/chart-interactions.js": {
       "bytes": 5981,
@@ -89,8 +89,8 @@
       "sha256": "c56c27fcdf86eb66fac8db078b6e2c86319d0ec33ade6c0e214a15b151b0963a"
     },
     "dist/enhancements.js": {
-      "bytes": 43956,
-      "sha256": "66688a8acbca62984d9cf847ef5f0f8ddcd5b8cd9ff58fc89534fa98a0e29d9b"
+      "bytes": 46710,
+      "sha256": "d894375437b7df13a280e99e1a6bc8d4e0c9bc20f32e128d938ce942fdf7fccd"
     },
     "dist/equipment-normalization.js": {
       "bytes": 3283,
@@ -104,6 +104,14 @@
       "bytes": 296,
       "sha256": "1198bac7cbd43078bff770bbf727079fc8605e96f8cecbcd2ae6f50b0fabc85e"
     },
+    "dist/fem-mesh.js": {
+      "bytes": 6375,
+      "sha256": "6dd8071782c919cb0aee7eaa9e53f7bfd78f02d5d6b61c006dfebd80f7140211"
+    },
+    "dist/fem-solver.js": {
+      "bytes": 9893,
+      "sha256": "c49084a0b991ef9628d4090deaba80b982f2a09371a86fde69467774df5ff475"
+    },
     "dist/fonts/OFL.txt": {
       "bytes": 4385,
       "sha256": "6be04893d770899a015649c7aa3b582f871b272f8747a92b78b17c3e5c8b2573"
@@ -116,41 +124,61 @@
       "bytes": 8000,
       "sha256": "f4e80d9dfd374d02989b87a27b5ed4cb78fbb177c27f1478e9a8b0afb7513149"
     },
+    "dist/geometry-editor.js": {
+      "bytes": 25356,
+      "sha256": "c1175d47304a40eeed6d6509dfb6fa3bc493065b839bcc0cfe7cf51291837f7c"
+    },
+    "dist/geometry.css": {
+      "bytes": 3612,
+      "sha256": "6d6122cb6aa70be7f0646bf6a87b788d6da20e0a92343d9d031275167b3e51f0"
+    },
     "dist/guide.css": {
       "bytes": 4896,
       "sha256": "cc862ca3621166c0aa0819137abaf672717437ab542e1fa9a4a7b6fb43705d65"
     },
     "dist/guide.html": {
-      "bytes": 38964,
-      "sha256": "fbdbebc395e841b56f7fa5e8421d5fbfc7d8f82c4eec8f0dce7f4e0fa0cb4aba"
+      "bytes": 45687,
+      "sha256": "806adb13921d8cf3aa8fbdad7d792d25dfca38c3cf0b4add54a9d30f6e7918ed"
     },
     "dist/index.html": {
-      "bytes": 1258,
-      "sha256": "1b2cefa6a589850a938b4d6f5291a6d4bb130b12ef18bf067f8ccc7efa509f3d"
+      "bytes": 1306,
+      "sha256": "a37eca5f3eeb367c417df935ef58fd36babc4899833669c466f17b315caef153"
     },
     "dist/interface.js": {
       "bytes": 5309,
       "sha256": "6080cca77d6ac13e2f8ab270ad02479cfb1aed697391f8b2d5db6aaeebd478c9"
     },
     "dist/listening-area.js": {
-      "bytes": 5573,
-      "sha256": "3e6281fa1f90925dde40039643134ec4fa0275d3fee61872026172dcfa0b5730"
+      "bytes": 6860,
+      "sha256": "18736745ff41485154f076ad43bfd0788c4da310905ad20566c68cc6718f554a"
     },
     "dist/methodology-ui.js": {
-      "bytes": 6127,
-      "sha256": "dc3132e20c2b3016983b0949ac379a88a74009a860e315e1371875ba6a8509cc"
+      "bytes": 6229,
+      "sha256": "c3ad9223cb541b9ce4cf400655f37972ced53aeba0c640d6bfa8c0146f12a12e"
     },
     "dist/mode-explorer.js": {
-      "bytes": 7417,
-      "sha256": "822a6a7ce792f2ffa27a0de25c3292b924ffe5a616675eb97d89a1cc6f050175"
+      "bytes": 9140,
+      "sha256": "070e90f60108b669f6eca044912c768d758fd4100d13f08960f2008930a83903"
     },
     "dist/mode-field.js": {
-      "bytes": 3615,
-      "sha256": "8bcfe4f85396faf86856084bad9fa134c9eea38ec94d602f3d6e41b2f5b4390d"
+      "bytes": 4710,
+      "sha256": "0bd10c72a924cbf4bd418fe10d3c13f86f42576ce4feeb2ddfed18ed8184ffdf"
+    },
+    "dist/mode-solver-worker.js": {
+      "bytes": 453,
+      "sha256": "481cf66e52ef13c903727e114552e1da51cddbabfb7330e9e796e635b635b798"
     },
     "dist/model.js": {
-      "bytes": 30798,
-      "sha256": "a4df4b45c003e1d3087993809396622b0a4e8dba369952df9af5652fdcb41fa7"
+      "bytes": 34061,
+      "sha256": "96ca1e54152f73186afd112cff6a48150be2f4cdb1c4a3220972982b2cb708e0"
+    },
+    "dist/numerical-results.js": {
+      "bytes": 1297,
+      "sha256": "685432fd5e3f80cb1ec9d0d8ee280164e8645ad1dd434ad0cc5e2faf4be909b0"
+    },
+    "dist/numerical-ui.js": {
+      "bytes": 10347,
+      "sha256": "73d7b04cad6cb026d0bfa303738c642d1e5051b4d174042ad09a37b465693d55"
     },
     "dist/presets.js": {
       "bytes": 4509,
@@ -172,13 +200,21 @@
       "bytes": 3854,
       "sha256": "d1b87484ac04a2a6478a41e2bb866ab6b1cf98fb3481664b04c09e77017d5d98"
     },
+    "dist/room-geometry.js": {
+      "bytes": 12850,
+      "sha256": "1995be3c91ea47cc1dca27b92484717601061aa6c5fc6def4df5bf1345929d71"
+    },
     "dist/scene3d.js": {
-      "bytes": 16642,
-      "sha256": "1f15212dd6e10bd553c5fb2ca605d0efb8a91a77c88262ac256a25c4033a19c1"
+      "bytes": 17080,
+      "sha256": "716bcbba9f41ae81a0b192ed16d7981211eb889b5f25483c122a25950727f2d7"
     },
     "dist/source-ratings.js": {
       "bytes": 2021,
       "sha256": "5334d1042ac91d4843dfaf0eee6d6f18548d4f1eed60cfde62569e37e62e7e87"
+    },
+    "dist/speaker-mounts.js": {
+      "bytes": 3528,
+      "sha256": "902e11fa35e70ee8e4e0603d4f68b96ca3a5f620d20abe43c5a458a779acb904"
     },
     "dist/statistics.js": {
       "bytes": 2503,
@@ -193,8 +229,8 @@
       "sha256": "791bbabcdfa5af72ec12ce51b9b43620f186ae21e9ffb1ad2970e312e7e47270"
     },
     "dist/subwoofers.js": {
-      "bytes": 1910,
-      "sha256": "a41d219524249f4df2fd5477b739e824970405efc2a95a5b74cf0d3f33190689"
+      "bytes": 2204,
+      "sha256": "5a461cbae7897a6356a53486e0fd5ca25396e34b6800d316b05b1768445ae996"
     },
     "dist/workbench.css": {
       "bytes": 19169,
@@ -217,36 +253,36 @@
       "sha256": "e52f6dc5973ab14560e8783a8531bdaa3e4fe691e18a57ab0fb10f4c2c1184d5"
     },
     "dist/workspace-tools.js": {
-      "bytes": 23047,
-      "sha256": "fc5b0ed5090f4cced8c453eaebf31930106f1ed8d0aeda49d52e6b56a5344f48"
+      "bytes": 23996,
+      "sha256": "744cdf956eaf11b4462e5bfd37b53c4a416010c3b2344daabc618a9af4c4783d"
     },
     "docs/3D_VIEWS_AND_LABELS.md": {
       "bytes": 1948,
       "sha256": "7a3032487a5d7aa5b6b0fefb0780b92767c4cbf648b5b22b15334a1bf654eef4"
     },
     "docs/CALCULATIONS.md": {
-      "bytes": 8290,
-      "sha256": "bd55af230531da7a033caf0c486b9c9c1f136b949094bd49899091b8b362e5b3"
+      "bytes": 11410,
+      "sha256": "dfbcff3d984c0c89fd1752dfed8caebd0b77b1b5c932b87c16e0114228f25abd"
     },
     "docs/COMPARISON_AND_LISTENING_AREA.md": {
       "bytes": 8720,
       "sha256": "cff4b67a955f827296f72ece56df9c781ac2c651b066546f136a2dfbb0f8e7cb"
     },
     "docs/DEVELOPMENT.md": {
-      "bytes": 2336,
-      "sha256": "771c39887e05c15e8b678e5c7dfdba9c74be25558bb834a03858106e5a4b0f50"
+      "bytes": 3291,
+      "sha256": "1c17b18af7e794baa49e330a4e2acfcb617169f2d11ff0863ab29cdf4d11a467"
     },
     "docs/ENGINEERING_METHODS.md": {
-      "bytes": 3025,
-      "sha256": "f3a37f5b3bf3291824896d299702d8eec025219f4527223dbf9c65dab99ed8bd"
+      "bytes": 3055,
+      "sha256": "a9d65c7b72824c01ffc4e23e0da473ce0b5cb73c7d5bff088b3e67ade4ce7dc9"
     },
     "docs/FEATURES.md": {
-      "bytes": 1925,
-      "sha256": "c42df63f74a61838a6c7653b0d992704e65df84d80c8de90ac5efec87b224306"
+      "bytes": 2287,
+      "sha256": "0b454b17121634ad3849f3500b381c4e6a05332e9434aae75ea132d7f71766dd"
     },
     "docs/INSTALLATION.md": {
-      "bytes": 2828,
-      "sha256": "244a1dcaa5f5320cac671e8536517d560f4a7aa1eb7c250d9f3d71545d1999f5"
+      "bytes": 3182,
+      "sha256": "04831f2c356702661517ebd9d0a093aa28084baca8ff64215336e933ca09fe3b"
     },
     "docs/PRESETS_ANGLES_AND_MODES.md": {
       "bytes": 2341,
@@ -257,12 +293,12 @@
       "sha256": "8338fb7af9c57e110a7140944a34faf54baa996c1028bc1beaf7d33be4eed998"
     },
     "docs/RELEASE_CHECKS.md": {
-      "bytes": 1936,
-      "sha256": "384c2f4c26ae4d0c589e52c52ebbec537a702c8456cfbefd5af3d2db4f8a7c8f"
+      "bytes": 4120,
+      "sha256": "6d286e4e0750aeba6eab55913c6b228f70236451969727da522dabf9943aae9b"
     },
     "docs/USER_GUIDE.md": {
-      "bytes": 29492,
-      "sha256": "0670154d18f23d636e7611dfd267af8b4b7a2916f8b3dc9217e3ee0863cb9931"
+      "bytes": 35332,
+      "sha256": "8700f35326fefd0a3b9d5e1c7dc474fe0606737fbea3d25163c28db8e5cca2b1"
     },
     "docs/workbook-controls.json": {
       "bytes": 16344,
@@ -274,7 +310,7 @@
     },
     "package.json": {
       "bytes": 396,
-      "sha256": "de8766e9aac036be271cb156ad39fb7265948fe37a357c29b1183ba5ea01d0ac"
+      "sha256": "5f0f8ca9b4128c5f2af551ee9771f9d3cb8fe52dfadf1bb0d4ea829f676b5921"
     },
     "scripts/build-guide.mjs": {
       "bytes": 7450,
@@ -298,11 +334,15 @@
     },
     "scripts/package-download.py": {
       "bytes": 2518,
-      "sha256": "9a4d986ea2ba6306c23a61933062e742a656fa61233ce49b2427032995e83195"
+      "sha256": "d50e279d3253c27a48f17889e8582b4386792196e456caf9418a15a68d186293"
     },
     "scripts/read-xlsb.py": {
       "bytes": 3097,
       "sha256": "594e0aaaff332135625a282ff33d162e710631aaa36b84c7e947892b519fe5c5"
+    },
+    "scripts/validate-fem.py": {
+      "bytes": 4380,
+      "sha256": "360fe8f48d721d4e4ec21020e22b7e1539a7fc2be635707f1ce0c2bb59a6d242"
     },
     "tests/advanced.test.js": {
       "bytes": 9584,
@@ -320,9 +360,17 @@
       "bytes": 13329,
       "sha256": "50d296973cf913d2990260f814c9a38764e9e4e2db60887412a8211b0cb0964a"
     },
+    "tests/fem-modes.test.js": {
+      "bytes": 7261,
+      "sha256": "a7847df25da0330656121f693e6c3730f3714bfe0f085bc3b9cf7be984c0e15c"
+    },
     "tests/fixtures/boundary-response-cache.json": {
       "bytes": 445,
       "sha256": "18e49114c28d6bb4499e86b6defd167198f71ede6dd5b26247d71a8d45041e2d"
+    },
+    "tests/fixtures/fem-reference.json": {
+      "bytes": 5743,
+      "sha256": "4a23298b1da718db433ccfa01a66f8e2eca480df8cbdfaf095b148b825ff79a6"
     },
     "tests/fixtures/recalculated-source-reference.json": {
       "bytes": 11484,
@@ -355,6 +403,10 @@
     "tests/response-charts.test.js": {
       "bytes": 4826,
       "sha256": "a14c6cda07fdceb23506d72128ffebe116c17505f874993fcd8f3038cfe17275"
+    },
+    "tests/room-geometry.test.js": {
+      "bytes": 8108,
+      "sha256": "f302b1e514c019d588a4510f4dd252249c75f2ae958b54940ff91b42584e6d87"
     },
     "tests/scene-orientation.test.js": {
       "bytes": 11512,

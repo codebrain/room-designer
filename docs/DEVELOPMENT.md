@@ -42,3 +42,15 @@ python3 scripts/package-download.py
 The archive includes app code, documentation, tests, the Pages workflow and a hash manifest. It excludes repository metadata, hosting identity and credentials. Set `--output` to choose a different archive path.
 
 Run checks again from a clean extraction before distributing a release. The archive's manifest records the source commit and whether the source working tree was clean at packaging time.
+
+## Numerical room solver
+
+`room-geometry.js` supplies shared polygon, roof, bounds and finite-surface geometry. `fem-mesh.js` generates a conforming tetrahedral mesh and consistent-mass matrices; `fem-solver.js` solves the rigid-boundary eigenproblem. `mode-solver-worker.js` keeps the solve off the UI thread. Cached fields live outside project/Undo snapshots and are keyed by physical geometry and sound speed.
+
+`tests/fixtures/fem-reference.json` contains independent SciPy regression values. Optional validation requires Python with NumPy and SciPy:
+
+```bash
+python scripts/validate-fem.py
+```
+
+The script independently assembles affine-tetrahedron matrices on the exported mesh and compares ARPACK eigenpairs. `--write` regenerates the fixture. The app and ordinary Node test suite need neither Python nor these packages. Preserve the analytical rectangular regressions alongside mesh-convergence, interpolation, geometry and source/receiver tests.

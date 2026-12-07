@@ -3,6 +3,10 @@ import {defaultComparison,defaultListeningArea} from './comparison.js';
 import {speakerPosition} from './subwoofers.js';
 import {workbookFeedback} from './workbook-feedback.js';
 import {calculationSpeed,engineeringMethod,referenceRTForRoom} from './calculation-policy.js';
+import {roomMetrics,roomBounds,roomFrame,ceilingHeight,pointInRoom,closestRoomPoint,assertRoomGeometry,needsNumericalModes,surfaceReflections,mirrorPosition,lateralCoordinate,roomSurfaces} from './room-geometry.js';
+import {numericalModes} from './numerical-results.js';
+import {updateMountPositions} from './speaker-mounts.js';
+export {roomMetrics,roomBounds,ceilingHeight,needsNumericalModes};
 export const SCHEMA_VERSION = 1;
 export const LAYOUTS = ['2.0','2.1','2.2','5.1','5.1.2','5.1.4','7.1','7.1.2','7.2.2','7.1.4','7.2.4','7.1.6','9.1.4','9.1.6'];
 export const BANDS = [125,250,500,1000,2000,4000,8000];
@@ -16,7 +20,7 @@ export const toMetres = (v, units) => v/(units==='imperial'?FT:1);
 export const finite = (v,min,max) => typeof v==='number' && Number.isFinite(v) && v>=min && v<=max;
 
 export function defaultAdvanced(p){const current=p.calculationRevision===2;return {dolbyProfile:p.purpose==='music'?'studio':'home',analysisMethod:'engineering',linkPropagationSpeed:current,rtEstimateMode:current?'reference':'estimate',reflectionAttenuation:'distance',surfaceReflection:.7,reflectionMaxFrequency:2000,confidence:.99,statsMode:current?'student':'workbook',highlightRT:true,delayMode:'individual',arrivalEntry:'time',showBolt:true,ratioView:'height',trial:{...p.room},roomOverride:{enabled:false,...p.room,frontOffset:0},reflectionSource:'custom',reflectionBoundary:'Floor',feedbackCategory:'All',placementMethod:'workbook',boundarySetback:.3,expMode:false,passiveAdvanced:true,rtReference:'both',boundaryCompare:{speakerA:'L',speakerB:'R',boundaryA:'Front wall',boundaryB:'Front wall',cutoffA:40,cutoffB:40,widthA:.2,widthB:.2,absorption:1}};}
-export function upgradeProject(p){if(p.name==='Future State Studios')p.name='Hobart music studio';if(p.preset==='Future State example')p.preset='Hobart music studio example';p.advanced={...defaultAdvanced(p),...(p.advanced||{})};p.roomDetails={certification:'',street:'',city:'',state:'',postalCode:'',country:'',submissionDate:'',...(p.roomDetails||{})};p.compareAB??=defaultComparison();p.listeningArea??=defaultListeningArea();return p;}
+export function upgradeProject(p){if(p.name==='Future State Studios')p.name='Hobart music studio';if(p.preset==='Future State example')p.preset='Hobart music studio example';p.advanced={...defaultAdvanced(p),...(p.advanced||{})};p.roomDetails={certification:'',street:'',city:'',state:'',postalCode:'',country:'',submissionDate:'',...(p.roomDetails||{})};p.compareAB??=defaultComparison();p.listeningArea??=defaultListeningArea();p.numerical??={meshSize:.4,maxModes:60,upper:200};return p;}
 export function acousticRoom(p){return p.advanced?.roomOverride?.enabled?p.advanced.roomOverride:p.room;}
 export function acousticProject(p){const room=acousticRoom(p),offset=p.advanced?.roomOverride?.enabled?p.advanced.roomOverride.frontOffset:0;return {...p,room,listener:{...p.listener,y:p.listener.y+offset}};}
 
@@ -48,9 +52,10 @@ export const linkedPair=g=>!g?.independentPositions&&g?.labels?.length===2&&(g.i
 // Saved/imported designs are not rewritten until the user moves or edits a speaker.
 export function positionSpeaker(group,id,[x,y,z]){
  if(!group?.labels.includes(id))throw Error('Speaker does not belong to this group.');
+ if(group.mounts?.[id])delete group.mounts[id];
  if(group.independentPositions){Object.assign(group.independentPositions[id],{x,y,z});if(id===group.labels[0])Object.assign(group,{x,y,z});return id;}
- const paired=linkedPair(group),next=paired&&x!==0?group.labels[x<0?0:1]:id;
- Object.assign(group,{x:paired?-Math.abs(x):x,y,z});return next;
+ const paired=linkedPair(group),point={x,y,z},side=lateralCoordinate(point,group.mirrorFrame),next=paired&&Math.abs(side)>1e-10?group.labels[side<0?0:1]:id;
+ Object.assign(group,paired&&side>0?mirrorPosition(point,group.mirrorFrame):point);return next;
 }
 
 export function generateLayout(p) {
@@ -74,6 +79,8 @@ export function generateLayout(p) {
     group('LTR','Top rear',['Ltr','Rtr'],l.x+xTop,l.y+dz,zTop);
   }
   if(subs)group('LFE','LFE subwoofer',subs===1?['LFE']:Array.from({length:subs},(_,i)=>'LFE'+(i+1)),Math.max(-room.width/2+0.3,l.x-r*0.8),Math.max(0.3,l.y-r),0.3,{gain:0,...(subs===2?{mirrorPair:true}:{})});
+  if(p.room.frame){const f=roomFrame(p.room);for(const g of groups){const dx=g.x-l.x,dy=g.y-l.y;g.x=l.x+dx*f.right[0]+dy*f.rear[0];g.y=l.y+dx*f.right[1]+dy*f.rear[1];g.mirrorFrame={yaw:f.yaw,x:f.x,y:f.y};}}
+  if(needsNumericalModes(room))for(const g of groups){const positions=Object.fromEntries(g.labels.map(id=>{let point=speakerPosition(g,id);if(/^LT|^LFH|^LRH/.test(g.id))point.z=Math.max(0,ceilingHeight(room,point.x,point.y)-p.ceilingInset);point=closestRoomPoint(room,point);return [id,point];})),left=positions[g.labels[0]],right=g.labels.length===2?positions[g.labels[1]]:null,mirrored=mirrorPosition(left,g.mirrorFrame);Object.assign(g,left);if(right&&(Math.hypot(right.x-mirrored.x,right.y-mirrored.y,right.z-mirrored.z)>1e-8))g.independentPositions=positions;}
   return groups;
 }
 
@@ -82,19 +89,19 @@ export function relayout(p) {
   const generated=generateLayout(p).map(g=>({...g,...Object.fromEntries(['modelId','ampId','bridged','gain','latency'].map(k=>[k,old.get(g.id)?.[k]??g[k]]))}));
   for(const g of generated){const prior=old.get(g.id);if(prior?.independentPositions){const previous=expandSpeakers({speakers:[prior]});g.independentPositions=Object.fromEntries(g.labels.map((id,i)=>[id,clone(previous[i]?{x:previous[i].x,y:previous[i].y,z:previous[i].z}:speakerPosition(g,id))]));g.mirrorPair=false;}if(prior?.subSettings)g.subSettings=Object.fromEntries(g.labels.map((id,i)=>[id,clone(prior.subSettings[prior.labels[i]]||{gainDb:0,delayMs:0,polarity:1,lowpass:120,enabled:true})]));}
   const extra=p.speakers.filter(g=>['BM','LFH','LRH','LS1','LS2','LRS1','LRS2'].includes(g.id));
-  p.speakers=[...generated,...extra];
+  p.speakers=[...generated,...extra];for(const g of p.speakers){const prior=old.get(g.id);if(prior?.mounts)g.mounts=clone(prior.mounts);}updateMountPositions(p);
   return p;
 }
 
 export function expandSpeakers(p) {
   return p.speakers.filter(g=>g.enabled).flatMap(g=>g.labels.map((label,i)=>({
     ...g,groupId:g.id,id:label,label,
-    ...speakerPosition(g,label),
+    ...speakerPosition(g,label),...(g.mounts?.[label]?{mount:g.mounts[label]}:{}),
   })));
 }
 
 export function geometry(s,p) {
-  const dx=s.x-p.listener.x, dy=p.listener.y-s.y, dz=s.z-p.listener.z;
+  const frame=roomFrame(p.room),deltaX=s.x-p.listener.x,deltaY=s.y-p.listener.y,dx=deltaX*frame.right[0]+deltaY*frame.right[1],dy=-(deltaX*frame.rear[0]+deltaY*frame.rear[1]),dz=s.z-p.listener.z;
   const horizontal=Math.hypot(dx,dy), distance=Math.hypot(horizontal,dz);
   return {distance,horizontal,azimuthDefined:horizontal>1e-9,signedAzimuth:horizontal>1e-9?deg(Math.atan2(dx,dy)):null,azimuth:Math.abs(deg(Math.atan2(dx,dy))),
     elevation:deg(Math.atan2(dz,horizontal)),
@@ -151,8 +158,8 @@ export function analyze(p,catalogue) {
   const speakers=expandSpeakers(p).map(s=>({...s,...speakerPerformance(s,p,catalogue)}));
   const maxArrival=Math.max(0,...speakers.map(s=>s.arrival));
   for(const s of speakers)s.delay=maxArrival-s.arrival;
-  const volume=p.room.length*p.room.width*p.room.height,room=acousticRoom(p),acousticVolume=room.length*room.width*room.height;
-  return {speakers,volume,acousticVolume,area:p.room.length*p.room.width,
+  const metrics=roomMetrics(p.room),volume=metrics.volume,room=acousticRoom(p),acousticVolume=roomMetrics(room).volume;
+  return {speakers,volume,acousticVolume,area:metrics.area,
     schroeder:2000*Math.sqrt(effectiveRT(p)/(engineeringMethod(p)?acousticVolume:volume)),
     referenceRT:0.25*Math.cbrt(acousticVolume/100),
     warnings:designFeedback(p,speakers),
@@ -162,28 +169,29 @@ export function analyze(p,catalogue) {
 export function designFeedback(p,speakers) {
   const warnings=[];
   const add=(key,title,detail,severity='warning',speaker=null)=>warnings.push({key,title,detail,severity,speaker});
-  const vol=p.room.length*p.room.width*p.room.height,studioLayout=Number(p.layout.split('.')[0])>=5&&p.advanced?.dolbyProfile!=='home';
-  if(studioLayout&&vol<50)add('volume','Small room volume',`${vol.toFixed(1)} m³ is below the workbook’s recommended 50 m³ minimum.`);
-  if(studioLayout&&p.room.height<2.4)add('height','Low room height','The workbook recommends a speaker layout height of at least 2.4 m.');
-  if(studioLayout&&p.room.width<3)add('width','Narrow room','The workbook recommends a speaker layout width of at least 3 m.');
-  if(studioLayout&&p.room.length<3.5)add('length','Short room','The workbook recommends a speaker layout length of at least 3.5 m.');
-  const ratio=p.listener.y/p.room.length;
-  if(ratio<0.3 || ratio>0.6)add('mix','Review the listening position',`The listener is ${(ratio*100).toFixed(0)}% of room length from the front wall; the workbook’s music range is 30–60%.`);
+  const vol=roomMetrics(p.room).volume,studioLayout=Number(p.layout.split('.')[0])>=5&&p.advanced?.dolbyProfile!=='home';
+  if(studioLayout&&vol<50)add('volume','Small room volume',`${vol.toFixed(1)} m³ is below the selected Dolby reference planning benchmark of 50 m³.`);
+  if(studioLayout&&roomMetrics(p.room).minHeight<2.4)add('height','Low room height','Review ceiling clearance against the selected Dolby reference benchmark of 2.4 m.');
+  if(studioLayout&&p.room.width<3)add('width','Narrow room','The selected Dolby reference uses a speaker layout width of at least 3 m.');
+  if(studioLayout&&p.room.length<3.5)add('length','Short room','The selected Dolby reference uses a speaker layout length of at least 3.5 m.');
+  if(!pointInRoom(p.room,p.listener))add('listener-bounds','Listener is outside the room','Move the listener inside the floor plan and below the local ceiling.','error');
+  const ratio=(p.listener.y-roomBounds(p.room).minY)/p.room.length;
+  if(ratio<0.3 || ratio>0.6)add('mix','Review the listening position',`The listener is ${(ratio*100).toFixed(0)}% of room length from the front wall; the selected planning range is 30–60%.`);
   const top=speakers.filter(s=>s.groupId.startsWith('LT')||s.groupId.endsWith('FH')||s.groupId.endsWith('RH'));
   const lowestTop=Math.min(...top.map(s=>s.z));
   for(const s of speakers.filter((s,i,a)=>s.independentPositions||a.findIndex(t=>t.groupId===s.groupId)===i)){
     const gid=s.groupId, isTop=top.includes(s),isSub=['LFE','BM'].includes(gid);
-    if(s.labels.length===2&&/^L/.test(s.labels[0])&&/^R/.test(s.labels[1])&&s.x>=0)add(`handedness-${gid}`,`${s.name}: review left / right positions`,'The saved left channel is on or to the right of room centre. Check X coordinates with the listener facing the front wall. Channel identities and saved positions have been kept.', 'warning',s.id);
+    if(!s.independentPositions&&s.labels.length===2&&/^L/.test(s.labels[0])&&/^R/.test(s.labels[1])&&lateralCoordinate(s,p.room.frame)>=0)add(`handedness-${gid}`,`${s.name}: review left / right positions`,'The saved left channel is on or to the right of the design symmetry axis. Check coordinates with the listener facing the front direction.', 'warning',s.id);
     const range=gid==='LR'?[20,45]:gid==='LS'?[90,p.layout.startsWith('5')?120:110]:gid==='LRS'?[120,160]:gid==='LS1'?[70,95]:gid==='LS2'?[105,130]:null;
     if(range && (s.azimuth<range[0]-0.05 || s.azimuth>range[1]+0.05))add(`angle-${gid}`,`${s.name}: horizontal angle`,`${s.azimuth.toFixed(1)}° is outside ${range[0]}–${range[1]}°.`, 'warning',s.id);
-    if(gid==='LTF' && (s.longitudinal<30 || s.longitudinal>60))add(`front-${gid}`,'Top front: elevation angle',`Longitudinal angle is ${s.longitudinal.toFixed(1)}°; workbook range is 30–60°.`, 'warning',s.id);
-    if(gid==='LTR' && (s.longitudinal<30 || s.longitudinal>60))add(`rear-${gid}`,'Top rear: elevation angle',`Longitudinal angle behind the listener is ${s.longitudinal.toFixed(1)}°; workbook range is 30–60°.`, 'warning',s.id);
+    if(gid==='LTF' && (s.longitudinal<30 || s.longitudinal>60))add(`front-${gid}`,'Top front: elevation angle',`Longitudinal angle is ${s.longitudinal.toFixed(1)}°; planning range is 30–60°.`, 'warning',s.id);
+    if(gid==='LTR' && (s.longitudinal<30 || s.longitudinal>60))add(`rear-${gid}`,'Top rear: elevation angle',`Longitudinal angle behind the listener is ${s.longitudinal.toFixed(1)}°; planning range is 30–60°.`, 'warning',s.id);
     if(!isTop && !isSub && s.elevation>(gid==='LRS'?25:20))add(`elev-${gid}`,`${s.name}: elevation`,`Elevation is ${s.elevation.toFixed(1)}°; lower the speaker below ${gid==='LRS'?25:20}°.`, 'warning',s.id);
     if(!isTop && !isSub && top.length && s.z>lowestTop*(gid==='LRS'?0.75:0.7))add(`sep-${gid}`,`${s.name}: height separation`,'The ear-level speaker is high relative to the lowest overhead. Review vertical separation.', 'warning',s.id);
-    if(s.x < -p.room.width/2 || s.x>p.room.width/2 || s.y<0 || s.y>p.room.length || s.z<0 || s.z>p.room.height)add(`bounds-${s.independentPositions?s.id:gid}`,`${s.name} is outside the room`,'Move the speaker’s acoustic centre inside the room boundaries.', 'error',s.id);
+    if(!pointInRoom(p.room,s))add(`bounds-${s.independentPositions?s.id:gid}`,`${s.id} is outside the room`,'Move the speaker’s acoustic centre inside the floor plan and below the local ceiling.', 'error',s.id);
     if(s.distance<0.01)add(`zero-${gid}`,`${s.name} overlaps the listener`,'Separate the speaker from the listening position.', 'error',s.id);
-    if(s.distance>5)add(`distance-${gid}`,`${s.name}: long listening distance`,`${s.distance.toFixed(2)} m exceeds the workbook’s recommended 5 m listening distance.`, 'warning',s.id);
-    if(s.delay>10)add(`delay-${gid}`,`${s.name}: delay spread`,`The design requires ${s.delay.toFixed(2)} ms of added delay, above the workbook’s 10 ms recommendation.`, 'warning',s.id);
+    if(s.distance>5)add(`distance-${gid}`,`${s.name}: long listening distance`,`${s.distance.toFixed(2)} m exceeds the selected planning benchmark of 5 m listening distance.`, 'warning',s.id);
+    if(s.delay>10)add(`delay-${gid}`,`${s.name}: delay spread`,`The design requires ${s.delay.toFixed(2)} ms of added delay, above the selected 10 ms planning benchmark.`, 'warning',s.id);
     if(s.margin!==null && s.margin<3)add(`spl-${gid}`,`${s.name}: ${s.margin<0?'SPL shortfall':'limited SPL reserve'}`,`Estimated continuous SPL ${s.maxSPL.toFixed(1)} dB vs target ${s.target.toFixed(1)} dB (${s.margin>=0?'+':''}${s.margin.toFixed(1)} dB).`, s.margin<0?'error':'warning',s.id);
     if(s.spec?.type==='passive' && !s.amp)add(`amp-missing-${gid}`,`${s.name}: amplifier needed`,'Select an amplifier to check power delivery.', 'info',s.id);
     if(s.amp && s.watts===null)add(`amp-range-${gid}`,`${s.name}: amplifier rating unavailable`,'The selected mode has no supported power rating at this impedance.', 'warning',s.id);
@@ -192,16 +200,17 @@ export function designFeedback(p,speakers) {
   const missing=speakers.filter(s=>!s.spec);
   if(missing.length)add('models','Equipment selection incomplete',`${missing.length} channels need a speaker model before headroom can be assessed.`, 'info');
   const l=speakers.find(s=>s.id==='L'), w=speakers.find(s=>s.id==='Lw'), side=speakers.find(s=>s.id==='Ls'),rear=speakers.find(s=>s.id==='Lrs');
-  if(l&&w&&(w.azimuth-l.azimuth<15||w.azimuth-l.azimuth>25))add('wide-gap','Front wide spacing','The workbook recommends 15–25° between the main and front wide speakers.');
-  if(w&&side&&side.azimuth-w.azimuth<30)add('wide-side','Wide / surround spacing','The workbook recommends at least 30° between front wides and side surrounds.');
-  if(side&&rear&&rear.azimuth-side.azimuth<30)add('side-rear','Side / rear spacing','The workbook recommends at least 30° between side and rear surrounds.');
-  const workbook=workbookFeedback(p,speakers);if(!workbook)return warnings;
+  if(l&&w&&(w.azimuth-l.azimuth<15||w.azimuth-l.azimuth>25))add('wide-gap','Front wide spacing','The selected planning guidance uses 15–25° between the main and front wide speakers.');
+  if(w&&side&&side.azimuth-w.azimuth<30)add('wide-side','Wide / surround spacing','The selected planning guidance uses at least 30° between front wides and side surrounds.');
+  if(side&&rear&&rear.azimuth-side.azimuth<30)add('side-rear','Side / rear spacing','The selected planning guidance uses at least 30° between side and rear surrounds.');
+  const workbook=needsNumericalModes(p.room)?null:workbookFeedback(p,speakers);if(!workbook)return warnings;
   const retained=warnings.filter(w=>w.key==='volume'||w.key==='models'||/^(bounds|zero|distance|delay|amp-missing|amp-range|handedness)-/.test(w.key)).map(w=>({...w,category:'App checks'}));
-  if(workbook.errors.length)retained.push({key:'rules-unmapped',title:'Workbook feedback incomplete',detail:workbook.errors.map(e=>e.id+': '+e.error).join('; '),severity:'error',category:'App checks'});
+  if(workbook.errors.length)retained.push({key:'rules-unmapped',title:'Reference feedback incomplete',detail:workbook.errors.map(e=>e.id+': '+e.error).join('; '),severity:'error',category:'App checks'});
   return [...retained,...workbook.warnings];
 }
 
 export function roomModes(p,upper=300) {
+  if(needsNumericalModes(acousticRoom(p)))return numericalModes(p,upper);
   const {length:l,width:w,height:h}=acousticRoom(p), c=calculationSpeed(p,'modes');
   // Keep analysis bounded for very large rooms; the UI states the 20-order limit.
   const limits=[l,w,h].map(d=>Math.min(20,Math.ceil(upper*2*d/c)));
@@ -219,6 +228,7 @@ export function roomModes(p,upper=300) {
 
 export function reflections(s,p) {
   const offset=p.advanced?.roomOverride?.enabled?p.advanced.roomOverride.frontOffset:0;p=acousticProject(p);s={...s,y:s.y+offset};
+  if(needsNumericalModes(p.room)||s.mount)return surfaceReflections(s,p.listener,p.room,calculationSpeed(p,'reflections'));
   const d=geometry(s,p).distance,l=p.listener,c=calculationSpeed(p,'reflections');
   const mirrored={
     'Front wall':{...s,y:-s.y},'Rear wall':{...s,y:2*p.room.length-s.y},
@@ -241,7 +251,7 @@ export function sampleCombResponse(upper,delayMs,coefficient){
   return Array.from({length:count},(_,i)=>{const f=20+(upper-20)*i/(count-1);return {f,db:combResponse(f,delayMs,coefficient)};});
 }
 export function effectiveReflection(p,speaker){
-  const custom=p.advanced?.reflectionSource!=='boundary',r=custom?null:reflections(speaker,p).find(r=>r.boundary===p.advanced.reflectionBoundary),delay=custom?p.reflection.delay:r?.delay??0;
+  const custom=p.advanced?.reflectionSource!=='boundary',r=custom?null:reflections(speaker,p).find(r=>r.boundary===p.advanced.reflectionBoundary||r.surfaceId===p.advanced.reflectionBoundary),delay=custom?p.reflection.delay:r?.delay??0;
   const coefficient=custom||p.advanced?.reflectionAttenuation==='manual'?p.reflection.coefficient:(r?.spreading??0)*(p.advanced?.surfaceReflection??.7);
   return {delay,coefficient,boundary:custom?'Custom delay':r?.boundary,spreading:r?.spreading??null,firstNull:delay>1e-8?500/delay:null,spacing:delay>1e-8?1000/delay:null};
 }
@@ -253,7 +263,7 @@ export function measuredAverages(p) {
 }
 export function effectiveRT(p) {return measuredAverages(p)[2]??(p.advanced?.rtEstimateMode==='reference'?referenceRTForRoom(acousticRoom(p)):p.rt60);}
 export function rtLimits(p) {
-  const room=acousticRoom(p),volume=room.length*room.width*room.height,t=referenceRTForRoom(room),lower500=Math.max(.032*volume**.3412,0),upper500=.0779*volume**.2822+.05;
+  const room=acousticRoom(p),volume=roomMetrics(room).volume,t=referenceRTForRoom(room),lower500=Math.max(.032*volume**.3412,0),upper500=.0779*volume**.2822+.05;
   return BANDS.map((f,i)=>({f,reference:t,lower:Math.max(0,lower500*[1,1,1,.85,.7,.55,.4][i]),upper:upper500*[1.53,1.21,1,.98,.98,.96,.88][i]}));
 }
 export function commissioningDelays(p,speakers) {
@@ -268,7 +278,9 @@ export function validateProject(p,{snapshot=false}={}) {
   if(!LAYOUTS.includes(p.layout))throw Error('The channel layout is not supported.');
   if(!['metric','imperial'].includes(p.units))throw Error('The project units are invalid.');
   if(!p.room || !['length','width','height'].every(k=>finite(p.room[k],0.5,100)))throw Error('Room dimensions must be between 0.5 and 100 metres.');
-  if(!p.listener || !finite(p.listener.x,-p.room.width/2,p.room.width/2)||!finite(p.listener.y,0,p.room.length)||!finite(p.listener.z,0,p.room.height))throw Error('The listener must be inside the room.');
+  assertRoomGeometry(p.room);
+  if(p.room.outline){const b=roomBounds(p.room);if(Math.abs(p.room.width-(b.maxX-b.minX))>1e-6||Math.abs(p.room.length-(b.maxY-b.minY))>1e-6)throw Error('Room extents do not match the saved floor plan.');}
+  if(!p.listener || !pointInRoom(p.room,p.listener))throw Error('The listener must be inside the room and below the local ceiling.');
   for(const [k,min,max] of [['monitoring',50,100],['headroom',0,40],['surroundOffset',0,10],['speed',300,380],['commissioningSpeed',300,380],['radius',0.1,50],['ceilingInset',0,10],['rt60',0.01,10]])if(!finite(p[k],min,max))throw Error(`The project’s ${k} value is invalid.`);
   if(!Array.isArray(p.speakers)||p.speakers.length>30||p.speakers.length<1||!p.speakers.some(s=>s.enabled))throw Error('The speaker list is invalid.');
   const groupIds=new Set(['C','LR','LW','LS','LRS','LTF','LTM','LTR','LFE','BM','LFH','LRH','LS1','LS2','LRS1','LRS2']);
@@ -278,10 +290,13 @@ export function validateProject(p,{snapshot=false}={}) {
     if(typeof s.name!=='string'||s.name.length>200||!['x','y','z'].every(k=>finite(s[k],-200,200)) || !finite(s.gain,0,4)||!finite(s.latency,0,10000)||typeof s.enabled!=='boolean')throw Error('A speaker has invalid parameters.');
     if(!Array.isArray(s.labels)||s.labels.length<1||s.labels.length>6||s.labels.some(l=>typeof l!=='string'||!/^\w{1,10}$/.test(l)||labels.has(l)))throw Error('Speaker channel labels are invalid.');
     if(s.mirrorPair!==undefined&&typeof s.mirrorPair!=='boolean')throw Error('The subwoofer arrangement is invalid.');
-    if(s.independentPositions!==undefined){if(!['LFE','BM'].includes(s.id)||!s.independentPositions||typeof s.independentPositions!=='object'||Array.isArray(s.independentPositions)||Object.keys(s.independentPositions).length!==s.labels.length||s.labels.some(id=>!s.independentPositions[id]||!['x','y','z'].every(k=>finite(s.independentPositions[id][k],-200,200))))throw Error('Independent subwoofer positions are invalid.');}
+    if(s.independentPositions!==undefined){if(!s.independentPositions||typeof s.independentPositions!=='object'||Array.isArray(s.independentPositions)||Object.keys(s.independentPositions).length!==s.labels.length||s.labels.some(id=>!s.independentPositions[id]||!['x','y','z'].every(k=>finite(s.independentPositions[id][k],-200,200))))throw Error('Independent channel positions are invalid.');}
+    if(s.mirrorFrame&&(!finite(s.mirrorFrame.yaw,-180,180)||!finite(s.mirrorFrame.x,-100,100)||!finite(s.mirrorFrame.y,-100,100)))throw Error('Speaker symmetry axis is invalid.');
+    if(s.mounts){if(typeof s.mounts!=='object'||Array.isArray(s.mounts)||Object.keys(s.mounts).length>s.labels.length)throw Error('Speaker mounts are invalid.');for(const [id,m]of Object.entries(s.mounts)){if(!s.labels.includes(id)||!m||!['wall','flush'].includes(m.type)||typeof m.wallId!=='string'||!finite(m.offset,0,200)||!finite(m.z,0,100)||!finite(m.standOff??0,0,5))throw Error('Speaker mount dimensions are invalid.');}}
     if(s.subSettings!==undefined){if(!['LFE','BM'].includes(s.id)||!s.subSettings||typeof s.subSettings!=='object'||Array.isArray(s.subSettings))throw Error('Subwoofer settings are invalid.');for(const [id,v]of Object.entries(s.subSettings))if(!s.labels.includes(id)||!v||!finite(v.gainDb,-30,12)||!finite(v.delayMs,0,100)||![1,-1].includes(v.polarity)||!finite(v.lowpass,20,300)||typeof v.enabled!=='boolean')throw Error('Subwoofer settings are invalid.');}
     s.labels.forEach(l=>labels.add(l));
   }
+  updateMountPositions(p);
   if(!Array.isArray(p.customSpeakers)||p.customSpeakers.length>500||!Array.isArray(p.customAmps)||p.customAmps.length>500)throw Error('The custom equipment list is invalid.');
   for(const s of p.customSpeakers){
     if(typeof s.id!=='string'||!/^custom-spk-[a-zA-Z0-9-]+$/.test(s.id)||typeof s.name!=='string'||s.name.length>200||!['active','passive'].includes(s.type)||!['monitor','subwoofer'].includes(s.role))throw Error('A custom speaker is invalid.');
@@ -300,6 +315,7 @@ export function validateProject(p,{snapshot=false}={}) {
   if(typeof p.targetCurve!=='string'||p.targetCurve.length>300||!finite(p.calibrationSPL,0,150))throw Error('Calibration details are invalid.');
   if(!p.roomContact||Object.values(p.roomContact).some(v=>typeof v!=='string'||v.length>500))throw Error('Room contact details are invalid.');
   upgradeProject(p);const a=p.advanced;
+  if(!p.numerical||!finite(p.numerical.meshSize,.15,2)||!Number.isInteger(p.numerical.maxModes)||!finite(p.numerical.maxModes,8,160)||!finite(p.numerical.upper,40,400))throw Error('Numerical mode settings are invalid.');
   const ab=p.compareAB,area=p.listeningArea;
   if(!ab||typeof ab!=='object'||!['overlay','difference'].includes(ab.display)||typeof ab.normalise!=='boolean')throw Error('A/B comparison settings are invalid.');
   for(const slot of ['A','B']){const record=ab[slot];if(record===null)continue;if(snapshot)throw Error('Nested A/B snapshots are not supported.');if(!record||typeof record.name!=='string'||record.name.length>120||typeof record.date!=='string'||record.date.length>50||!record.project||record.project.compareAB!==undefined)throw Error('A/B snapshot is invalid.');validateProject(record.project,{snapshot:true});delete record.project.compareAB;}
@@ -311,7 +327,7 @@ export function validateProject(p,{snapshot=false}={}) {
   if(a.temperature!==undefined&&!finite(a.temperature,-20,60)||a.speedOrigin!==undefined&&!['manual','temperature'].includes(a.speedOrigin))throw Error('Sound-speed assumptions are invalid.');
   for(const room of [a.trial,a.roomOverride])if(!room||!['length','width','height'].every(k=>finite(room[k],.5,100)))throw Error('Advanced room dimensions are invalid.');
   if(!finite(a.roomOverride.frontOffset,-100,100)||typeof a.roomOverride.enabled!=='boolean'||typeof a.expMode!=='boolean'||typeof a.passiveAdvanced!=='boolean'||typeof a.showBolt!=='boolean'||typeof a.highlightRT!=='boolean'||!finite(a.boundarySetback,0,10)||!['workbook','circle'].includes(a.placementMethod))throw Error('Advanced state is invalid.');
-  const boundaries=['Front wall','Rear wall','Left wall','Right wall','Floor','Ceiling'],bc=a.boundaryCompare;
-  if(!['custom','boundary'].includes(a.reflectionSource)||!boundaries.includes(a.reflectionBoundary)||!bc||!['cutoffA','cutoffB'].every(k=>finite(bc[k],1,1000))||!['widthA','widthB'].every(k=>finite(bc[k],.01,5))||!finite(bc.absorption,0,1)||!['boundaryA','boundaryB'].every(k=>boundaries.includes(bc[k]))||!['speakerA','speakerB'].every(k=>typeof bc[k]==='string'&&/^\w{1,10}$/.test(bc[k]))||Object.values(p.roomDetails).some(v=>typeof v!=='string'||v.length>500))throw Error('Advanced inputs are invalid.');
+  const boundaries=['Front wall','Rear wall','Left wall','Right wall','Floor','Ceiling'],reflectionBoundaries=[...boundaries,...roomSurfaces(acousticRoom(p)).flatMap(s=>[s.id,s.name])],bc=a.boundaryCompare;
+  if(!['custom','boundary'].includes(a.reflectionSource)||!reflectionBoundaries.includes(a.reflectionBoundary)||!bc||!['cutoffA','cutoffB'].every(k=>finite(bc[k],1,1000))||!['widthA','widthB'].every(k=>finite(bc[k],.01,5))||!finite(bc.absorption,0,1)||!['boundaryA','boundaryB'].every(k=>boundaries.includes(bc[k]))||!['speakerA','speakerB'].every(k=>typeof bc[k]==='string'&&/^\w{1,10}$/.test(bc[k]))||Object.values(p.roomDetails).some(v=>typeof v!=='string'||v.length>500))throw Error('Advanced inputs are invalid.');
   return p;
 }

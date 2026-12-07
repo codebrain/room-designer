@@ -1,6 +1,6 @@
 # Room Designer user guide
 
-Room Designer helps you plan a speaker layout, explore a rectangular room's acoustic behaviour and keep measurements alongside the design. You can start with stereo, build a surround or overhead system, and compare alternatives before settling on a layout.
+Room Designer helps you plan a speaker layout, explore room modes in rectangular or irregular rooms and keep measurements alongside the design. You can start with stereo, build a surround or overhead system, and compare alternatives before settling on a layout.
 
 Start with [Quick start](#quick-start), use [Find a control](#find-a-control) to locate a tool, or jump to [A/B comparison](#ab-comparison) and [Troubleshooting](#troubleshooting).
 
@@ -8,9 +8,9 @@ Start with [Quick start](#quick-start), use [Find a control](#find-a-control) to
 
 1. Open **Project → Example Rooms**. Choose **Stereo listening room**, **Stereo with subwoofer**, **Stereo with two subwoofers (2.2)**, a surround/overhead example, or the **Hobart music studio** demo: **7.1.2**, **7.45 × 5.45 × 2.60 m**. Preset dimensions are editable examples, not required room sizes.
 2. Open **Project → Project details** and give your room a name.
-3. In **Design → Room layout → Room**, choose **m** or **ft**, enter **Length**, **Width** and **Height**, then set the listener's distance **From front wall** and **Ear height**.
+3. In **Design → Room layout → Room**, choose **m** or **ft**, enter **Length**, **Width** and **Height**, then set **Listener X**, **Listener Y** and **Ear height**. Use **Floor plan & ceiling** for irregular geometry.
 4. Select **Top** to check the plan and **3D** to inspect the space. Click a cabinet or its label to open its **Speaker** tools.
-5. Move speakers with the drawing or enter exact **X / Y / Z** coordinates. Open **Equipment & mounting** to choose a model, or use **Design → Equipment** for the schedule.
+5. Move speakers with the drawing or enter exact **X / Y / Z** coordinates. Open **Equipment & output gain** to choose a model, or use **Design → Equipment** for the schedule.
 6. Open **Review**, or click the check count near the project name, and work through the flagged items.
 7. Open **Compare** and choose **Capture current** in slot A. Make a change, capture B, then compare the results.
 8. Click **Export** to save your complete project. Open **Report → Print / Save PDF** when you need a readable design record.
@@ -24,6 +24,7 @@ The five main workspaces follow the design process. Smaller tabs select a task w
 | I want to… | Open… |
 | --- | --- |
 | Start from a preset or import a saved project | **Project** menu |
+| Draw angled walls or slope the ceiling | **Design → Floor plan & ceiling** |
 | Change dimensions, units or listening position | **Design → Room layout → Room** |
 | Move a speaker, edit angles or choose a model | Select it, then use **Speaker** |
 | Read placement or equipment warnings | **Review**, or the header check count |
@@ -52,7 +53,7 @@ On smaller screens, the room tools move below the drawing. Tab rows can scroll h
 
 Use **Design → Room layout → Room** for the working room dimensions and listening position. Switching between metres and feet converts the displayed values without changing the physical size.
 
-**From front wall** is the listener's distance into the room. **Ear height** is measured above the floor. The percentage slider moves the listener along the room length. For an off-centre listener, open **Physical calculation assumptions** and set **Listener lateral offset**.
+**Listener X / Y** are the listener's plan coordinates and **Ear height** is measured above the floor. The percentage slider moves the listener along the bounding length and constrains it to the actual room. For a standard rectangle, X = 0 is the centre line and Y = 0 is the front wall.
 
 | Coordinate | Origin and direction |
 | --- | --- |
@@ -61,6 +62,33 @@ Use **Design → Room layout → Room** for the working room dimensions and list
 | **Z** | Zero at the floor; increases towards the ceiling. |
 
 Left and right always mean the listener's perspective when facing the front wall. The **Front** camera looks back into the room, so the left speaker appears on the right of that image. **Rear** looks towards the front wall and is the default camera.
+
+### Floor plans and sloping ceilings
+
+Open **Design → Floor plan & ceiling**. The grid editor works with a single closed polygon; concave plans such as an L-shaped room are supported.
+
+- **Draw new outline:** click each wall corner, then choose **Close outline**. **Remove last point**, Ctrl+Z/Cmd+Z and Escape let you revise or cancel the unfinished drawing.
+- **Move a vertex:** drag its cyan handle. Both connected walls follow it.
+- **Move a wall:** drag the wall segment; both endpoints move together.
+- **Exact entry:** select a vertex for X/Y, or a wall for length and bearing. Bearing is measured from the drawing's +X direction. Wall length/bearing edits hold the starting endpoint fixed. Use **Apply dimensions** to apply the visible numeric entries together.
+- **Add a corner:** select a wall and choose **Insert midpoint vertex**. Select a vertex to delete it. At least three vertices remain.
+- **Navigate:** scroll to zoom, middle/right-drag to pan and **Fit floor plan** to frame the outline. Focus a vertex/wall and use arrow keys; Shift uses a larger step.
+
+Invalid crossings or ceiling clearances are highlighted and rejected, so calculations keep using a valid saved room. Wall names and IDs persist as the outline is edited. Splitting a wall transfers attached channels to the matching segment without moving them. Detach a mounted channel before removing its wall.
+
+Open the **Ceiling** tab for one plane tilted along two independent axes:
+
+| Control | Meaning |
+| --- | --- |
+| **Front centre height** | Height at the front of the plan's bounding extent, halfway between its left and right limits. |
+| **Rise front → rear** | Height change across the full bounding length; positive raises the rear. |
+| **Rise left → right** | Height change across the full bounding width; positive raises the right. |
+
+Use both rises together for a ceiling tilted in both planes. The height range, volume and side/front elevations update from the actual polygon. **View in 3D** checks the result. **Make ceiling level** sets both rises to zero. At every corner, clearance must remain at least 0.5 m.
+
+In **Plan → Front direction & symmetry**, set the front rotation and symmetry origin when the monitoring direction differs from the drawing axes. Signed azimuth and linked pairs follow that reference. Coordinate axes remain fixed. Existing independent and mounted channels retain their positions.
+
+The supported shape has vertical walls, a level floor and one planar ceiling. Gables/ridges, multiple ceiling planes, holes, columns and connected rooms require a later geometry model. The acoustic enclosure override is disabled when applying a custom plan, so its analyses use this physical geometry.
 
 ### Layouts and automatic placement
 
@@ -97,7 +125,7 @@ Click a speaker cabinet or its label in **Top**, **Side** or **3D**, or choose i
 | **3D → Orbit** | Drag to rotate the camera; Shift-drag to pan; scroll or pinch to zoom. |
 | **3D → Move speakers** | Drag a cabinet or label across X/Y; Shift-drag changes its height. |
 
-Linked pairs stay symmetrical about the room centre. If a right cabinet crosses X = 0, it becomes the left speaker and its partner becomes right. Selection follows the cabinet you moved. Numbered independent subs keep their unit IDs when crossing.
+Linked pairs stay symmetrical about the design axis (X = 0 by default). If a right cabinet crosses that axis, it becomes the left speaker and its partner becomes right. Selection follows the cabinet you moved. Independent channels and numbered subs keep their unit IDs when crossing.
 
 Existing measurements belong to logical channel names. After physically moving or swapping cabinets, check that each measurement still describes the correct channel and remeasure where needed.
 
@@ -108,6 +136,14 @@ Enter **X**, **Y** and **Z** for an exact position. Use **Edit angles** to place
 The signed azimuth readout uses negative angles for left and positive angles for right. The angle-entry dialog uses a **0–180° azimuth magnitude** for placement; linked pairs receive the corresponding mirrored positions. Check the signed readouts afterwards. Overhead plane angles and true 3D elevation are different quantities.
 
 Open **Dolby guidance** and choose **Professional mix room** or **Home playback** for the relevant placement notes. This choice is separate from the calculation settings. **Design → Equipment → Speaker angles** shows the full review table. Notes are guidance, not a certification result.
+
+### Wall attachment and flush mounting
+
+Select a channel and expand **Mounting & wall attachment**. Choose **Freestanding**, **Wall attached** or **Flush mounted in rigid baffle**. Set its wall, distance along that wall and acoustic-centre height; wall-attached speakers also have a stand-off.
+
+Each attached channel moves independently and follows its surface when the wall moves. If a wall shortens or its ceiling lowers, its mounting coordinate is constrained to the available surface. A flush source lies in the wall plane and faces into the room. The model omits that source's own baffle-wall first reflection, while retaining other valid reflections and room modes.
+
+Mounting does not automatically change the entered output gain, manufacturer calibration or equalisation. Moving the channel by coordinates, angles or dragging detaches it. **Move these channels independently** also separates an ordinary linked pair for asymmetric layouts. Once both channels are freestanding, **Link pair about symmetry axis** restores paired movement.
 
 ### Camera and display options
 
@@ -168,6 +204,14 @@ Readouts between samples follow the plotted interpolation in log frequency. Valu
 
 Open **Analyse → Room modes** to inspect a single standing-wave pattern in 3D.
 
+For an irregular floor plan or a sloped ceiling, first choose **Calculate modes**. The browser builds a 3D tetrahedral mesh and solves the rigid-room modes in a background worker. **Cancel** stops it. Rectangular rooms retain their analytical calculation; the numerical solver is available as an optional cross-check.
+
+Expand **Solver settings & accuracy** to set mesh spacing, maximum mode count and upper frequency. The calculation stops at the requested frequency or retained-mode budget. Always read the calculated coverage; requesting 200 Hz does not guarantee that the chosen mode count reaches it.
+
+Use **Compare a finer mesh** before relying on frequencies or pressure patterns. Smaller elements improve spatial resolution but require more memory and time. The comparison reports changes in the lowest ordered frequencies; closely spaced modes can mix. A small eigenpair residual proves convergence of the discretised equations, not accuracy of the real-room prediction. The longest-element wavelength ratio is a resolution clue, not an accuracy certificate.
+
+Numerical fields are clipped by the actual walls and local ceiling. **Source coupling reference** reports the selected source's normalised pressure magnitude. Changing sources/listeners reuses the room solution. Editing the room or sound speed requires recalculation; Undo can recover a cached matching result. Exported JSON keeps definitions and settings, with fields regenerated after reopening.
+
 1. Choose a mode from the list, use previous/next, or select a frequency in the distribution or schedule.
 2. Choose the pressure volume or a slice. For a slice, move the position slider through the room.
 3. Orbit, pan and zoom the field to see where pressure maxima and nodes occur. The readout shows frequency, nearest musical note and listener pressure magnitude.
@@ -185,7 +229,7 @@ Open **Analyse → Listening area** to estimate how bass changes around the main
 1. Expand **Analysis setup**. Set **Area width**, **Area depth** and a **3 × 3**, **5 × 5** or **7 × 7** grid.
 2. Choose **Analysis sources**: subs, L/R mains or both. The combined option assumes correlated signals.
 3. Enter an explicit **Assumed modal decay**. Keep it the same when comparing placement changes.
-4. Set **Map frequency** to inspect one frequency between 20 and 200 Hz.
+4. Set **Map frequency** to inspect one frequency within the displayed response band. Rectangular analysis reaches 200 Hz; numerical response is limited to two-thirds of its calculated modal coverage, up to 200 Hz.
 5. Click a grid point to add that point's response to the chart. The coordinates table also has an **Inspect** button for each point.
 6. Review the response range and spread values across frequency, then use **Export CSV** for the underlying results.
 
@@ -193,19 +237,19 @@ At the map frequency, amber is above the area energy mean and cyan is below it. 
 
 Points outside the enclosure or within 0.5 m of a source are excluded and reported. Reduce or move the area if necessary. A smaller seat spread alone does not establish a better room: check the response shape, level and measured results as well.
 
-This is an ideal rectangular-room model with omnidirectional sources and one decay assumption. Model levels are relative, not calibrated SPL. Main-speaker roll-off, mains crossovers, treatment and room correction are not included.
+This uses analytical rectangular modes or calculated finite-element modes, with ideal sources and one decay assumption. For numerical geometry, calculate each saved design before comparing its modelled response. Model levels are relative, not calibrated SPL. Main-speaker roll-off, mains crossovers, treatment and room correction are not included.
 
 ### Reflections and boundary responses
 
 Use **Analyse → Reflections** to choose a speaker and inspect first-order wall, floor and ceiling paths. Select a boundary-driven or custom delay, review the reflected amplitude assumptions and choose the comb plot's upper frequency.
 
-Use **Analyse → Boundary comparison** to compare two speaker/boundary combinations, cabinet widths and low-frequency cutoffs. The A/B labels here identify two boundary curves; they are separate from the complete saved designs in **Compare**.
+For rectangular rooms, use **Analyse → Boundary comparison** to compare two speaker/boundary combinations, cabinet widths and low-frequency cutoffs. The A/B labels here identify two boundary curves; they are separate from the complete saved designs in **Compare**.
 
-These are simplified path and interference models. Surface coefficients and cabinet terms are assumptions; they do not model interacting reflections or predict a complete measured response.
+For polygonal rooms, bounce points must lie on finite wall/floor/ceiling surfaces and both path segments must stay inside the room. These are simplified path and interference models. Surface coefficients and cabinet terms are assumptions; they do not model interacting reflections or predict a complete measured response.
 
 ### Trial room ratios
 
-Open **Analyse → Room ratios** and enter trial length, width and height to explore a different set of proportions. Trial entries leave the actual design unchanged. **Use actual dimensions** resets the trial to the current acoustic enclosure.
+For rectangular rooms, open **Analyse → Room ratios** and enter trial length, width and height to explore a different set of proportions. Trial entries leave the actual design unchanged. **Use actual dimensions** resets the trial to the current acoustic enclosure.
 
 Ratio-map classifications are a screening aid, not a room-quality score. They do not account for speaker placement, listening position, construction or treatment.
 

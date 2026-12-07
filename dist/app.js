@@ -15,6 +15,10 @@ import {LAYOUTS,BANDS,clone,clamp,toDisplay,toMetres,defaultProject,hobartDemoPr
 
 import {createEnhancements} from './enhancements.js';
 import {importExcelWorkbook} from './workbook-import.js';
+import {createGeometryEditor,mountControls,changeMount,elevationSVG} from './geometry-editor.js';
+import {createNumericalTools} from './numerical-ui.js';
+import {outline,roomBounds,roomMetrics,pointInRoom,closestRoomPoint,ceilingHeight,needsNumericalModes} from './room-geometry.js';
+import {modePressure} from './mode-field.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'),modal=$('#modal');
@@ -57,6 +61,8 @@ const ui=createInterfaceState();
 function selectSpeaker(id){selected=id;ui.roomPanel='speaker';}
 let catalogueContext=null,drag=null,toastTimeout,lastSaveError=false;
 const workspaceTools=createWorkspaceTools({project:()=>p,mutate:commit,render,toast,replace:value=>p=value,ui});
+const geometryEditor=createGeometryEditor({project:()=>p,mutate:commit,render,toast,openLayout:()=>{tab='room';view='3d';render();}});
+const numericalTools=createNumericalTools({project:()=>p,mutate:commit,render,toast});
 const features=createEnhancements({project:()=>p,analysis:()=>analysis,catalogue:()=>catalogue,selected:()=>selected,select:selectSpeaker,tab:()=>tab,view:()=>view,mutate:commit,render,modal:showModal,form:formModal,toast,uid,replace:value=>p=value,setTab:value=>tab=value,context:()=>catalogueContext,setContext:value=>catalogueContext=value,close:()=>modal.close(),openCatalogue,rawCustomSpeaker:customSpeakerDialog,ui});
 
 try{
@@ -89,10 +95,11 @@ function selectField(label,path,value,options){return `<div class="field"><label
 function readout(label,value,u=''){return `<div><div class="readout-label">${label}</div><div class="readout-value">${value}${u?`<small>${u}</small>`:''}</div></div>`;}
 function render(){
   if(!p)return;
+  geometryEditor.beforeRender();numericalTools.beforeRender();
   features.beforeRender();
   analysis=analyze(p,catalogue);
   if(!analysis.speakers.some(s=>s.id===selected))selected=analysis.speakers[0]?.id||'L';
-  const design=['room','speakers'].includes(tab);
+  const design=['room','geometry','speakers'].includes(tab);
   app.innerHTML=`
     <header class="topbar app-header"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon('room')}</span><span class="brand-name">Room Designer</span></div>
       <div class="top-actions">
@@ -123,18 +130,21 @@ function render(){
     <main class="workspace">
       <div class="project-head"><div class="project-title"><h1>${esc(p.name)}</h1><span class="project-context">${esc(p.layout)} · ${p.purpose==='music'?'Music':'Home playback'}</span></div><div class="project-context-actions"><button class="method-chip" data-action="methods" title="View active calculation assumptions">${p.advanced.analysisMethod==='engineering'?'Engineering methods':'Dolby reference'}</button><button class="review-chip ${analysis.warnings.some(w=>w.severity==='error')?'has-errors':''}" data-room-panel="review" title="Review room and equipment checks">${icon(analysis.warnings.length?'warning':'check')}${analysis.warnings.length?`${analysis.warnings.length} checks`:'Checks clear'}</button></div></div>
       <nav class="tabs primary-tabs" aria-label="Workspace sections">${[['room','room','Design'],['acoustics','wave','Analyse'],['commissioning','clipboard','Measure'],['compare','layers','Compare'],['report','report','Report']].map(([id,ic,label])=>`<button class="tab ${(id==='room'?design:tab===id)?'active':''}" data-tab="${id}" aria-current="${(id==='room'?design:tab===id)?'page':'false'}">${icon(ic)}${label}</button>`).join('')}</nav>
-      ${design?localTabs('design',[['room','Room layout'],['speakers','Equipment']],tab,'data-tab').replace(/aria-controls="design-panel-(room|speakers)"/g,'aria-controls="view-content"'):''}
-      <section id="view-content" ${design?`role="tabpanel" aria-labelledby="design-tab-${tab}"`:''}>${tab==='room'?roomView():tab==='speakers'?speakersView():tab==='acoustics'?acousticsView():tab==='commissioning'?commissioningView():tab==='compare'?workspaceTools.comparisonView():reportView()}</section>
-      <footer class="footer"><span>Room Designer 3.4.0 · ${catalogue.speakers.length.toLocaleString()} speakers · ${catalogue.amplifiers.length} amplifiers</span></footer>
+      ${design?localTabs('design',[['room','Room layout'],['geometry','Floor plan & ceiling'],['speakers','Equipment']],tab,'data-tab').replace(/aria-controls="design-panel-(room|geometry|speakers)"/g,'aria-controls="view-content"'):''}
+      <section id="view-content" ${design?`role="tabpanel" aria-labelledby="design-tab-${tab}"`:''}>${tab==='room'?roomView():tab==='geometry'?geometryEditor.view():tab==='speakers'?speakersView():tab==='acoustics'?acousticsView():tab==='commissioning'?commissioningView():tab==='compare'?workspaceTools.comparisonView():reportView()}</section>
+      <footer class="footer"><span>Room Designer 4.0.0 · ${catalogue.speakers.length.toLocaleString()} speakers · ${catalogue.amplifiers.length} amplifiers</span></footer>
     </main>`;
   features.decorate();
   workspaceTools.decorate();
+  geometryEditor.decorate();
+  if(tab==='acoustics'&&(needsNumericalModes(acousticRoom(p))||document.getElementById('mode-explorer')))document.querySelector('[aria-label="Acoustic analyses"]')?.insertAdjacentHTML('afterend',numericalTools.panel());
+  if(tab==='report')document.querySelector('.report-footnote')?.insertAdjacentHTML('beforebegin',numericalTools.report());
   if(tab==='speakers')organizeEquipment($('#view-content'),ui);
 }
 
 function roomView(){
  return `<div class="design-stage">
-  <div class="panel visualizer"><div class="viz-heading"><div><h2>Room layout</h2><p class="canvas-summary">${dist(p.room.length)} × ${dist(p.room.width)} × ${dist(p.room.height)} ${unit()}<span>·</span>${fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1)} ${unit()}³<span>·</span>${analysis.speakers.length} speakers</p></div><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}" aria-pressed="${view===id}">${label}</button>`).join('')}</div></div>
+  <div class="panel visualizer"><div class="viz-heading"><div><h2>Room layout</h2><p class="canvas-summary">${dist(p.room.length)} × ${dist(p.room.width)} × ${needsNumericalModes(p.room)?dist(roomMetrics(p.room).minHeight)+'–'+dist(roomMetrics(p.room).maxHeight):dist(p.room.height)} ${unit()}<span>·</span>${fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1)} ${unit()}³<span>·</span>${analysis.speakers.length} speakers</p></div><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}" aria-pressed="${view===id}">${label}</button>`).join('')}</div></div>
     <div class="diagram-wrap" id="interactive-diagram">${diagram(view)}</div>
     <div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="diagram-hint">Select a speaker to edit it</span></div>
   </div>
@@ -147,12 +157,14 @@ function roomView(){
  </div>`;
 }
 function roomSetup(){return `<div class="tool-pad room-setup"><div class="tool-section-head"><h2>Room dimensions</h2><div class="unit-switch" aria-label="Measurement units"><button data-units="metric" class="${p.units==='metric'?'active':''}" aria-pressed="${p.units==='metric'}">m</button><button data-units="imperial" class="${p.units==='imperial'?'active':''}" aria-pressed="${p.units==='imperial'}">ft</button></div></div>
- <div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}</div>
+ ${needsNumericalModes(p.room)?`<div class="geometry-readouts"><strong>${outline(p.room).length} walls · ${fmt(analysis.area,1)} m²</strong><p class="hint">Ceiling ${dist(roomMetrics(p.room).minHeight)}–${dist(roomMetrics(p.room).maxHeight)} ${unit()} · physical volume ${fmt(analysis.volume,1)} m³</p></div>`:`<div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}</div>`}
+ <button class="geometry-open" data-tab="geometry">${icon('edit')}Edit floor plan & ceiling</button>
  ${selectField('Channel layout','layout',p.layout,LAYOUTS)}
  <div class="tool-section-head"><h3>Listening position</h3></div>
- ${numberField('From front wall','listener.y',p.listener.y,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.length,p.units)})}
- ${numberField('Ear height','listener.z',p.listener.z,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.height,p.units)})}
- <div class="field"><label for="mix-ratio">Room length <span class="mono text-accent">${fmt(p.listener.y/p.room.length*100,0)}%</span></label><input id="mix-ratio" type="range" min="10" max="90" step="1" value="${p.listener.y/p.room.length*100}" data-ratio="true" aria-label="Listening position as percentage of room length"><div class="range-labels"><span>Front</span><span>Rear</span></div></div>
+ ${numberField('Listener X','listener.x',p.listener.x,{dim:true,unit:unit(),min:toDisplay(roomBounds(p.room).minX,p.units),max:toDisplay(roomBounds(p.room).maxX,p.units)})}
+ ${numberField('Listener Y','listener.y',p.listener.y,{dim:true,unit:unit(),min:toDisplay(roomBounds(p.room).minY,p.units),max:toDisplay(roomBounds(p.room).maxY,p.units)})}
+ ${numberField('Ear height','listener.z',p.listener.z,{dim:true,unit:unit(),min:0,max:toDisplay(ceilingHeight(p.room,p.listener.x,p.listener.y),p.units)})}
+ <div class="field"><label for="mix-ratio">Room length <span class="mono text-accent">${fmt((p.listener.y-roomBounds(p.room).minY)/p.room.length*100,0)}%</span></label><input id="mix-ratio" type="range" min="10" max="90" step="1" value="${(p.listener.y-roomBounds(p.room).minY)/p.room.length*100}" data-ratio="true" aria-label="Listening position as percentage of room length"><div class="range-labels"><span>Front</span><span>Rear</span></div></div>
  <button class="btn-quiet tool-primary" data-action="placement">${icon('reset')}Auto-place speakers</button>
  ${disclosure('room-options','More room settings',`${selectField('Application','purpose',p.purpose,[['music','Music studio'],['post','Home entertainment']])}<p class="hint">Listening radius: ${dist(p.radius)} ${unit()} · floor area ${fmt(analysis.area*(p.units==='imperial'?10.7639104167:1),1)} ${unit()}².</p><button data-action="acoustic-settings">Physical assumptions</button><button data-enhance="analysis-room">Acoustic enclosure</button>`,ui)}
  </div>`;}
@@ -164,10 +176,11 @@ function inspector(){
  const equipment=`<section class="inspector-section"><div class="field"><label>Speaker model</label><button class="equipment-button" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker model')}</span>${icon('search')}</button>${spec?`<span class="hint">${spec.type==='active'?`Active · ${fmt(spec.peakSPL,0)} dB peak @ 1 m`:`Passive · ${spec.power} W · ${spec.impedance} Ω`}</span>`:''}</div>${selectField('Mounting gain',`speaker.${g.id}.gain`,String(g.gain),[['0',g.id==='LFE'||g.id==='BM'?'Floor / single boundary · 0 dB':'Free space · 0 dB'],['2','Against boundary · +2 dB'],['4','Corner · +4 dB']])}<button data-tab="speakers">Open equipment schedule</button></section>`;
  const headroom=`<section class="inspector-section"><div class="row between"><h3>SPL headroom</h3><button class="icon-btn" data-action="settings" aria-label="SPL calculation settings" title="SPL calculation settings">${icon('settings')}</button></div><div class="readouts">${readout('Continuous',fmt(s.maxSPL,1),'dB')}${readout('Target',fmt(s.target,1),'dB')}</div><div class="margin-label"><span>Estimated reserve</span><span class="mono ${s.margin===null?'':s.margin<0?'text-bad':'text-good'}">${signed(s.margin)} dB</span></div><p class="hint">${s.margin===null?'Select a model to calculate headroom.':s.margin<0?'Review the speaker choice or monitoring level.':s.margin<3?'Less than 3 dB reserve above target.':'At least 3 dB reserve above target.'}</p></section>`;
  return `<div class="inspector"><div class="tool-pad"><label class="field"><span>Selected speaker</span><select class="input" data-scene-select aria-label="Selected speaker">${analysis.speakers.map(a=>`<option value="${a.id}" ${a.id===s.id?'selected':''}>${esc(a.id)} · ${esc(a.name)}</option>`).join('')}</select></label>
- <p class="selected-meta">${g.independentPositions?'Independent subwoofer unit':linkedPair(g)?'Linked pair · mirrored about room centre':'Individual / shared group position'}</p>
- <section class="inspector-section position-section"><div class="tool-section-head"><h3>Position</h3><button class="btn-quiet" data-enhance="angles">Edit angles</button></div><div class="fields3">${numberField('X',`speaker.${g.id}.x`,coords.x,{dim:true,unit:unit(),id:'speaker-x'})}${numberField('Y',`speaker.${g.id}.y`,coords.y,{dim:true,unit:unit(),id:'speaker-y'})}${numberField('Z',`speaker.${g.id}.z`,coords.z,{dim:true,unit:unit(),id:'speaker-z'})}</div><p class="hint coordinate-key">X: centre · Y: front wall · Z: floor</p><div class="readouts">${readout('Distance',dist(s.distance),unit())}${readout('Azimuth',signed(s.signedAzimuth,1),'°')}${readout('Elevation',fmt(s.elevation,1),'°')}${readout('Added delay',fmt(s.delay,2),'ms')}</div><p class="position-reference"><span>Dolby reference</span>${esc(guidance.reference)}</p></section>
+ <p class="selected-meta">${g.independentPositions?(['LFE','BM'].includes(g.id)?'Independent subwoofer unit':'Independent channel position'):linkedPair(g)?'Linked pair · mirrored about design axis':'Individual / shared group position'}</p>
+ <section class="inspector-section position-section"><div class="tool-section-head"><h3>Position</h3><button class="btn-quiet" data-enhance="angles">Edit angles</button></div><div class="fields3">${numberField('X',`speaker.${g.id}.x`,coords.x,{dim:true,unit:unit(),id:'speaker-x'})}${numberField('Y',`speaker.${g.id}.y`,coords.y,{dim:true,unit:unit(),id:'speaker-y'})}${numberField('Z',`speaker.${g.id}.z`,coords.z,{dim:true,unit:unit(),id:'speaker-z'})}</div><p class="hint coordinate-key">${p.room.outline?'X/Y: fixed plan origin · Z: floor':'X: centre · Y: front wall · Z: floor'}</p><div class="readouts">${readout('Distance',dist(s.distance),unit())}${readout('Azimuth',signed(s.signedAzimuth,1),'°')}${readout('Elevation',fmt(s.elevation,1),'°')}${readout('Added delay',fmt(s.delay,2),'ms')}</div><p class="position-reference"><span>Dolby reference</span>${esc(guidance.reference)}</p></section>
  ${g.id==='LFE'?selectField('LFE subwoofer units','subwooferCount',String(g.labels.length),[1,2,3,4,5,6].map(n=>[String(n),`${n} unit${n>1?'s':''}`])):''}${subwooferControls(p,g,s,{part:'placement',ui})}
- ${disclosure('speaker-equipment','Equipment & mounting',equipment,ui)}
+ ${disclosure('speaker-mounting','Mounting & wall attachment',mountControls(p,g,s),ui)}
+ ${disclosure('speaker-equipment','Equipment & output gain',equipment,ui)}
  ${subwooferControls(p,g,s,{part:'signal',ui})}
  ${disclosure('speaker-dolby',`Dolby guidance <span class="disclosure-meta">${esc(guidance.status)}</span>`,speakerGuidanceNote(s,p),ui)}
  ${disclosure('speaker-headroom',`SPL headroom <span class="disclosure-meta ${s.margin!==null&&s.margin<0?'text-bad':''}">${s.margin===null?'No model':signed(s.margin)+' dB'}</span>`,headroom,ui)}
@@ -175,9 +188,9 @@ function inspector(){
 }
 
 function diagram(mode='plan',report=false){
- const W=680,H=490,room=p.room,l=p.listener;
+ const W=680,H=490,room=p.room,l=p.listener,bounds=roomBounds(room);
  const scale=Math.min(490/room.width,362/room.length), rw=room.width*scale,rh=room.length*scale,ox=(W-rw)/2,oy=(H-rh)/2;
- const sx=x=>ox+(x+room.width/2)*scale,sy=y=>oy+y*scale;
+ const sx=x=>ox+(x-bounds.minX)*scale,sy=y=>oy+(y-bounds.minY)*scale;
  let base='',projection,projectListener;
  if(mode==='plan'){
   projection=s=>[sx(s.x),sy(s.y)];projectListener=projection(l);
@@ -194,6 +207,16 @@ function diagram(mode='plan',report=false){
   const corners=[[-room.width/2,0],[room.width/2,0],[room.width/2,room.length],[-room.width/2,room.length]];
   const points=z=>corners.map(([x,y])=>projection({x,y,z}).join(',')).join(' ');
   base=`<polygon points="${points(0)}" fill="#242420" stroke="#77776d"/><polygon points="${points(room.height)}" fill="none" stroke="#77776d" stroke-dasharray="5 5"/>${corners.map(([x,y])=>{const a=projection({x,y,z:0}),b=projection({x,y,z:room.height});return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#77776d" stroke-dasharray="4 4"/>`;}).join('')}<text class="dimension" x="340" y="470" text-anchor="middle">${dist(room.length)} × ${dist(room.width)} × ${dist(room.height)} ${unit()}</text>`;
+ }
+ if(needsNumericalModes(room)){
+  const vertices=outline(room),metrics=roomMetrics(room);
+  if(mode==='plan'){
+   const points=vertices.map(v=>`${sx(v.x)},${sy(v.y)}`).join(' '),clip='actual-room-'+(report?'report':'view');let grid='';for(let x=Math.ceil(bounds.minX/.5)*.5;x<=bounds.maxX;x+=.5)grid+=`<line x1="${sx(x)}" y1="${sy(bounds.minY)}" x2="${sx(x)}" y2="${sy(bounds.maxY)}"/>`;for(let y=Math.ceil(bounds.minY/.5)*.5;y<=bounds.maxY;y+=.5)grid+=`<line x1="${sx(bounds.minX)}" y1="${sy(y)}" x2="${sx(bounds.maxX)}" y2="${sy(y)}"/>`;
+   base=`<defs><clipPath id="${clip}"><polygon points="${points}"/></clipPath></defs><polygon points="${points}" fill="#171714" stroke="#aaa795" stroke-width="1.5"/><g clip-path="url(#${clip})"><g stroke="#79766955" stroke-width=".5">${grid}</g><circle cx="${sx(l.x)}" cy="${sy(l.y)}" r="${p.radius*scale}" fill="none" stroke="#a2a292" stroke-dasharray="4 6"/></g><text x="340" y="25" class="edge-label" text-anchor="middle">PHYSICAL FLOOR PLAN</text><text x="340" y="477" class="dimension" text-anchor="middle">${vertices.length} walls · ${fmt(metrics.area,1)} m² · ${fmt(metrics.volume,1)} m³</text>`;
+  }else if(mode==='side'){
+   const k=Math.min(540/room.length,300/metrics.maxHeight),x0=(W-room.length*k)/2,z0=378;projection=s=>[x0+(s.y-bounds.minY)*k,z0-s.z*k];projectListener=projection(l);
+   base=vertices.map((a,i)=>{const b=vertices[(i+1)%vertices.length],x=p=>x0+(p.y-bounds.minY)*k;return `<polygon points="${x(a)},${z0} ${x(b)},${z0} ${x(b)},${z0-ceilingHeight(room,b.x,b.y)*k} ${x(a)},${z0-ceilingHeight(room,a.x,a.y)*k}" fill="#83cbd508" stroke="#77776d"/>`;}).join('')+`<text class="dimension" x="340" y="440" text-anchor="middle">Side elevation · projected wall edges · ceiling ${dist(metrics.minHeight)}–${dist(metrics.maxHeight)} ${unit()}</text>`;
+  }
  }
  const [lx,ly]=projectListener;
  const visible=analysis.speakers.filter(s=>mode!=='side'||!s.id.startsWith('R'));
@@ -228,6 +251,7 @@ function headroomChart(){
 }
 
 function acousticsView(){
+ if(needsNumericalModes(acousticRoom(p)))return numericalAcousticsView();
  const modes=roomModes(p),s=analysis.speakers.find(s=>s.id===p.acousticSpeaker)||analysis.speakers[0],rs=reflections(s,p);
  const axial=modes.filter(m=>m.type==='axial').slice(0,12);
  return `<div class="page-intro"><div><h2>Understand the room</h2><p>Explore rectangular room modes, boundary interference and reflection paths. These models describe an idealised room; treatment and construction affect measured results.</p></div><button class="btn-quiet" data-action="acoustic-settings">${icon('settings')}Analysis settings</button></div>
@@ -236,13 +260,22 @@ function acousticsView(){
  <div class="panel panel-pad span2"><div class="chart-title"><h2>Axial modes in the room</h2><p>First four length and width modes. Speaker and listener markers show where they sit in each pressure pattern.</p></div><div class="grid2">${axialPatterns('length')}${axialPatterns('width')}</div></div>
  <div class="panel panel-pad"><div class="row between chart-title"><div><h2>Reflection paths</h2><p>Image-source model at the listening position</p></div><select class="input" data-field="acousticSpeaker" aria-label="Speaker for reflection analysis" style="width:100px">${analysis.speakers.map(a=>`<option value="${a.id}" ${s.id===a.id?'selected':''}>${a.id}</option>`).join('')}</select></div><div class="table-wrap"><table class="mini-table"><thead><tr><th>Boundary</th><th>Distance</th><th>Extra delay</th><th>First null</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.boundary}</td><td>${dist(r.distance)} ${unit()}</td><td>${fmt(r.delay)} ms</td><td>${fmt(r.cancellation,0)} Hz</td></tr>`).join('')}</tbody></table></div><p class="hint" style="margin-top:16px">First null = c / (2 × reflected path excess). Boundary distance is from the speaker’s acoustic centre. Simple quarter-wave SBIR estimates are shown in the report.</p></div>
  <div class="panel panel-pad"><div class="chart-title"><h2>Reflection & comb filtering</h2><p>Predicted sum of direct sound and one reflection</p></div><div class="fields2">${p.advanced.reflectionSource==='custom'?numberField('Extra path delay','reflection.delay',p.reflection.delay,{unit:'ms',min:0.01,max:100,step:0.01}):readout('Selected path delay',fmt(features.reflectionDelay(),3),'ms')}${p.advanced.reflectionSource==='custom'||p.advanced.reflectionAttenuation==='manual'?numberField('Reflection amplitude','reflection.coefficient',p.reflection.coefficient,{min:0,max:1,step:.01}):readout('Resulting reflection amplitude',fmt(features.reflectionState().coefficient,3),'relative')}</div>${combChart()}<div class="readouts">${readout('First cancellation',fmt(features.reflectionState().firstNull,0),'Hz')}${readout('Comb spacing',fmt(features.reflectionState().spacing,0),'Hz')}</div><p class="hint" style="margin-top:13px">Amplitude is relative to the direct sound. A value of 1 is an equally strong reflection.</p></div>
- <div class="panel span2"><div class="panel-header"><h2>Low-frequency modal schedule</h2><span class="pill">First ${Math.min(40,modes.length)} modes</span></div><div class="table-wrap" style="max-height:360px"><table><thead><tr><th>Frequency</th><th>Mode</th><th>Type</th><th>Dimension</th><th>Relative strength</th></tr></thead><tbody>${modes.slice(0,40).map(m=>`<tr><td class="table-number"><button class="mode-frequency btn-quiet" data-mode-key="${m.x},${m.y},${m.z}">${fmt(m.f)} Hz</button></td><td class="mono">${m.x}, ${m.y}, ${m.z}</td><td>${m.type[0].toUpperCase()+m.type.slice(1)}</td><td>${m.axis||'Combined'}</td><td class="table-number">${fmt(m.weight,2)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
+ <div class="panel span2"><div class="panel-header"><h2>Low-frequency modal schedule</h2><span class="pill">First ${Math.min(40,modes.length)} modes</span></div><div class="table-wrap" style="max-height:360px"><table><thead><tr><th>Frequency</th><th>Mode</th><th>Type</th><th>Dimension</th><th>Relative strength</th></tr></thead><tbody>${modes.slice(0,40).map(m=>`<tr><td class="table-number"><button class="mode-frequency btn-quiet" data-mode-key="${m.id||`${m.x},${m.y},${m.z}`}">${fmt(m.f)} Hz</button></td><td class="mono">${m.x}, ${m.y}, ${m.z}</td><td>${m.type[0].toUpperCase()+m.type.slice(1)}</td><td>${m.axis||'Combined'}</td><td class="table-number">${fmt(m.weight,2)}</td></tr>`).join('')}</tbody></table></div></div></div>`;
 }
 
+function numericalAcousticsView(){
+ const acoustic=acousticProject(p),metrics=roomMetrics(acoustic.room),modes=roomModes(p,400),source=analysis.speakers.find(s=>s.id===p.acousticSpeaker)||analysis.speakers[0],rs=reflections(source,p),pressure=m=>modePressure(m,acoustic.room,[acoustic.listener.x,acoustic.listener.y,acoustic.listener.z]);
+ return `<div class="page-intro"><div><h2>Understand the room</h2><p>Numerical modes follow the floor plan and two-axis ceiling slope. First-order reflections use the finite room surfaces.</p></div><button class="btn-quiet" data-action="acoustic-settings">${icon('settings')}Analysis settings</button></div><div class="grid2">
+ <section class="panel panel-pad"><div class="chart-title"><h2>Theoretical room modes</h2><p>${modes.length?'Calculated numerical frequencies · equal-height markers':'Calculate the room modes to populate this spectrum.'}</p></div>${modes.length?modeChart(modes,'all'):'<div class="empty">Use Calculate modes above. No rectangular substitute is used for this geometry.</div>'}</section>
+ <section class="panel panel-pad"><h2>Room proportions</h2><p class="hint">Physical geometry summary. Rectangular ratio criteria do not apply to this enclosure.</p><div class="geometry-metrics"><div><strong>${fmt(metrics.area,2)} m²</strong><span>Floor area</span></div><div><strong>${fmt(metrics.volume,2)} m³</strong><span>Air volume</span></div><div><strong>${fmt(metrics.minHeight,2)}–${fmt(metrics.maxHeight,2)} m</strong><span>Ceiling height range</span></div><div><strong>${fmt(analysis.schroeder,0)} Hz</strong><span>Estimated Schroeder transition</span></div></div><p class="hint">The transition estimate uses the selected or measured RT60. It is not inferred damping for individual modes.</p></section>
+ <section class="panel panel-pad"><div class="row between chart-title"><div><h2>Reflection paths</h2><p>Valid single-bounce paths within the actual enclosure</p></div><select class="input" data-field="acousticSpeaker" aria-label="Speaker for reflection analysis" style="width:100px">${analysis.speakers.map(s=>`<option value="${s.id}" ${source.id===s.id?'selected':''}>${s.id}</option>`).join('')}</select></div><div class="table-wrap"><table class="mini-table"><thead><tr><th>Boundary</th><th>Perpendicular distance</th><th>Extra delay</th><th>First null</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.boundary)}</td><td>${dist(r.distance)} ${unit()}</td><td>${fmt(r.delay)} ms</td><td>${fmt(r.cancellation,0)} Hz</td></tr>`).join('')}</tbody></table></div>${rs.length?'':'<p class="notice">No valid first-order paths. Check the source and listener positions.</p>'}<p class="hint">Specular geometry and ideal point sources; diffraction and interacting reflections are excluded. Flush mounting omits its own baffle-wall reflection.</p></section>
+ <section class="panel panel-pad"><div class="chart-title"><h2>Reflection & comb filtering</h2><p>Direct sound plus one selected reflection</p></div><div class="fields2">${p.advanced.reflectionSource==='custom'?numberField('Extra path delay','reflection.delay',p.reflection.delay,{unit:'ms',min:.01,max:100,step:.01}):readout('Selected path delay',fmt(features.reflectionDelay(),3),'ms')}${p.advanced.reflectionSource==='custom'||p.advanced.reflectionAttenuation==='manual'?numberField('Reflection amplitude','reflection.coefficient',p.reflection.coefficient,{min:0,max:1,step:.01}):readout('Resulting reflection amplitude',fmt(features.reflectionState().coefficient,3),'relative')}</div>${combChart()}<p class="hint">Amplitude is relative to direct sound; the entered coefficient is an assumption.</p></section>
+ <section class="panel span2"><div class="panel-header"><h2>Low-frequency modal schedule</h2><span class="pill">${modes.length} calculated modes</span></div><div class="table-wrap" style="max-height:420px"><table><thead><tr><th>Mode</th><th>Frequency</th><th>Listener pressure magnitude</th><th>Eigenpair residual</th></tr></thead><tbody>${modes.map((m,i)=>`<tr><td>${i+1}</td><td><button class="btn-quiet" data-mode-key="${m.id}">${fmt(m.f,2)} Hz</button></td><td>${pressure(m)===null?'Outside mesh':fmt(Math.abs(pressure(m))*100,1)+'%'}</td><td>${m.residual.toExponential(2)}</td></tr>`).join('')}</tbody></table></div><p class="hint panel-pad">Normalised single-mode pressure, not SPL or predicted treatment benefit. Calculated fields are cached in this session; project exports retain geometry and settings for recalculation.</p></section></div>`;
+}
 function modeChart(modes,filter=p.modeFilter){
- const W=620,H=260,x=f=>47+(f-20)/280*548,y=v=>215-v*150;
+ const W=620,H=260,upper=modes.some(m=>m.type==='numerical')?Math.max(100,Math.ceil(Math.max(...modes.map(m=>m.f))/50)*50):300,x=f=>47+(f-20)/(upper-20)*548,y=v=>215-v*150;
  const filtered=modes.filter(m=>m.f>=20&&(filter==='all'||filter===m.type));
- return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="Room mode distribution"><line x1="47" y1="215" x2="595" y2="215" stroke="#505048"/>${[20,50,100,150,200,250,300].map(f=>`<line x1="${x(f)}" y1="30" x2="${x(f)}" y2="215" stroke="#3b3b34" stroke-dasharray="3 5"/><text x="${x(f)}" y="241" text-anchor="middle">${f}</text>`).join('')}${filtered.map(m=>`<g data-mode-key="${m.x},${m.y},${m.z}" role="button" tabindex="0" aria-label="Explore ${fmt(m.f)} Hz ${m.type} mode"><rect x="${x(m.f)-6}" y="${y(m.weight)}" width="12" height="${215-y(m.weight)}" fill="transparent"/><line x1="${x(m.f)}" y1="215" x2="${x(m.f)}" y2="${y(m.weight)}" stroke="${m.axis==='length'?'#f6aa1c':m.axis==='width'?'#83cbd5':m.axis==='height'?'#b0a0d9':'#a2a292'}" stroke-width="${m.type==='axial'?2:1}" opacity="${m.type==='axial'?1:0.6}"><title>${fmt(m.f)} Hz · ${m.type} (${m.x},${m.y},${m.z})</title></line></g>`).join('')}<line x1="${x(clamp(analysis.schroeder,20,300))}" y1="20" x2="${x(clamp(analysis.schroeder,20,300))}" y2="215" stroke="#96d3b3" stroke-dasharray="5 5"/><text x="${clamp(x(analysis.schroeder),100,500)}" y="16" text-anchor="middle" style="fill:#96d3b3">Schroeder ${fmt(analysis.schroeder,0)} Hz</text></svg>`;
+ return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="group" aria-label="Room mode distribution"><line x1="47" y1="215" x2="595" y2="215" stroke="#505048"/>${[20,...Array.from({length:Math.floor(upper/50)},(_,i)=>(i+1)*50)].map(f=>`<line x1="${x(f)}" y1="30" x2="${x(f)}" y2="215" stroke="#3b3b34" stroke-dasharray="3 5"/><text x="${x(f)}" y="241" text-anchor="middle">${f}</text>`).join('')}${filtered.map(m=>`<g data-mode-key="${m.id||`${m.x},${m.y},${m.z}`}" role="button" tabindex="0" aria-label="Explore ${fmt(m.f)} Hz ${m.type} mode"><rect x="${x(m.f)-6}" y="${y(m.type==='numerical'?1:m.weight)}" width="12" height="${215-y(m.type==='numerical'?1:m.weight)}" fill="transparent"/><line x1="${x(m.f)}" y1="215" x2="${x(m.f)}" y2="${y(m.type==='numerical'?1:m.weight)}" stroke="${m.axis==='length'?'#f6aa1c':m.axis==='width'?'#83cbd5':m.axis==='height'?'#b0a0d9':'#a2a292'}" stroke-width="${m.type==='axial'?2:1}" opacity="${m.type==='axial'?1:0.6}"><title>${fmt(m.f)} Hz · ${m.type}${m.type==='numerical'?'':` (${m.x},${m.y},${m.z})`}</title></line></g>`).join('')}<line x1="${x(clamp(analysis.schroeder,20,upper))}" y1="20" x2="${x(clamp(analysis.schroeder,20,upper))}" y2="215" stroke="#96d3b3" stroke-dasharray="5 5"/><text x="${clamp(x(analysis.schroeder),100,500)}" y="16" text-anchor="middle" style="fill:#96d3b3">Schroeder ${fmt(analysis.schroeder,0)} Hz</text></svg>`;
 }
 function axialPatterns(axis){
  const acoustic=acousticProject(p),room=acoustic.room,dim=room[axis],pos=axis==='length'?acoustic.listener.y:acoustic.listener.x+room.width/2;
@@ -278,12 +311,12 @@ function reportView(){
  const rs=reflections(analysis.speakers.find(s=>s.id==='L')||analysis.speakers[0],p);
  return `<div class="page-intro"><div><h2>Design report</h2><p>A printable record of the current room, equipment, geometry and measurements. Use your browser’s print dialog to save a PDF.</p></div><button class="btn-primary" data-action="print">${icon('print')}Print / Save PDF</button></div><div class="report"><article class="report-sheet">
  <div class="report-heading"><div><div class="eyebrow" style="margin-bottom:12px">AUDIO ROOM DESIGN REPORT</div><h1>${esc(p.name)}</h1><p class="subtitle" style="margin-top:10px">${esc(p.purpose==='music'?'Music studio':'Home entertainment studio')} · ${p.layout} monitoring · ${today}</p>${p.description?`<p class="small muted" style="margin-top:8px">${esc(p.description)}</p>`:''}${p.roomContact.name||p.roomContact.address?`<p class="small muted" style="margin-top:8px">${esc(p.roomContact.name)} ${esc(p.roomContact.address)}</p>`:''}</div><div class="brand"><span class="brand-mark" aria-hidden="true">${icon('room')}</span><span class="brand-name">Room Designer</span></div></div>
- <dl class="report-data">${[['Working dimensions',`${dist(p.room.length)} × ${dist(p.room.width)} × ${dist(p.room.height)} ${unit()}`],['Working volume',`${fmt(analysis.volume,1)} m³`],['Listening position',`${dist(p.listener.y)} ${unit()} from front`],['Ear height',`${dist(p.listener.z)} ${unit()}`],['Monitoring level',`${p.monitoring} dB`],['Headroom target',`${p.headroom} dB`],['Surround offset',`${p.surroundOffset} dB`],['RT60 at 500 Hz',`${fmt(effectiveRT(p),3)} s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
- <section class="report-section"><h2>Speaker layout</h2><div class="report-diagram">${diagram('plan',true)}</div><div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="small muted">X from room centre · Y from front wall · Z from floor</span></div></section>
+ <dl class="report-data">${[['Working dimensions',`${dist(p.room.length)} × ${dist(p.room.width)} × ${needsNumericalModes(p.room)?dist(roomMetrics(p.room).minHeight)+'–'+dist(roomMetrics(p.room).maxHeight):dist(p.room.height)} ${unit()}`],['Working volume',`${fmt(analysis.volume,1)} m³`],['Listening position',`${dist(p.listener.x)} / ${dist(p.listener.y)} ${unit()} plan X/Y`],['Ear height',`${dist(p.listener.z)} ${unit()}`],['Monitoring level',`${p.monitoring} dB`],['Headroom target',`${p.headroom} dB`],['Surround offset',`${p.surroundOffset} dB`],['RT60 at 500 Hz',`${fmt(effectiveRT(p),3)} s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+ <section class="report-section"><h2>Speaker layout</h2><div class="report-diagram">${diagram('plan',true)}</div><div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="small muted">${p.room.outline?'X/Y from fixed plan origin · Z from floor':'X from room centre · Y from front wall · Z from floor'}</span></div></section>
  <section class="report-section page-break"><h2>Equipment & placement</h2><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Model</th><th>X (${unit()})</th><th>Y (${unit()})</th><th>Z (${unit()})</th><th>Distance</th><th>Azimuth</th><th>Elevation</th><th>Max. cont.</th><th>Target</th><th>Reserve</th></tr></thead><tbody>${analysis.speakers.map(s=>`<tr><td>${tag(s)}</td><td>${esc(s.spec?.name||'Not selected')}</td><td class="table-number">${dist(s.x)}</td><td class="table-number">${dist(s.y)}</td><td class="table-number">${dist(s.z)}</td><td class="table-number">${dist(s.distance)}</td><td class="table-number">${signed(s.signedAzimuth,1)}°</td><td class="table-number">${fmt(s.elevation,1)}°</td><td class="table-number">${fmt(s.maxSPL,1)} dB</td><td class="table-number">${fmt(s.target,1)} dB</td><td class="table-number ${s.margin!==null&&s.margin<0?'text-bad':''}">${signed(s.margin)} dB</td></tr>`).join('')}</tbody></table></div></section>
  ${analysis.speakers.some(s=>s.spec?.type==='passive')?`<section class="report-section"><h2>Amplifier schedule</h2><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Amplifier</th><th>Mode</th><th>Speaker impedance</th><th>Exact requirement / recommendation</th><th>Available power</th><th>Reserve</th></tr></thead><tbody>${analysis.speakers.filter(s=>s.spec?.type==='passive').map(s=>`<tr><td>${s.id}</td><td>${esc(s.amp?.name||'Not selected')}</td><td>${s.bridged?'Bridged':'Individual'}</td><td>${s.spec.impedance} Ω</td><td>${fmt(s.powerRequiredExact,2)} W / ${s.powerRequired} W</td><td>${fmt(s.watts,2)} W${s.wattsEstimated?' (estimated)':''}</td><td>${signed(s.ampMargin)} dB</td></tr>`).join('')}</tbody></table></div></section>`:''}
  <section class="report-section"><h2>Design feedback</h2>${analysis.warnings.length?`<div class="feedback-items">${analysis.warnings.map(w=>`<div class="feedback-item ${w.severity}">${icon('warning')}<div><h3>${esc(w.title)}</h3><p>${esc(w.detail)}</p></div></div>`).join('')}</div>`:'<p class="small muted">No issues flagged by the implemented design checks.</p>'}</section>
- <section class="report-section page-break"><h2>Acoustic analysis</h2><dl class="report-data">${[['Room ratio (H : W : L)',`1 : ${fmt(acousticRoom(p).width/acousticRoom(p).height)} : ${fmt(acousticRoom(p).length/acousticRoom(p).height)}`],['First length mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).length))} Hz`],['First width mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).width))} Hz`],['First height mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).height))} Hz`],['Schroeder frequency',`${fmt(analysis.schroeder,0)} Hz`],['Reference RT60',`${fmt(analysis.referenceRT,3)} s`],['Modal speed of sound',`${calculationSpeed(p,'modes')} m/s`],['Commissioning speed',`${calculationSpeed(p,'commissioning')} m/s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="grid2" style="margin-top:15px"><div>${modeChart(roomModes(p),'all')}</div><div><h3>Left main: first reflection nulls</h3><table class="mini-table"><thead><tr><th>Boundary</th><th>Delay</th><th>Path null</th><th>c / 4d</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.boundary}</td><td>${fmt(r.delay)} ms</td><td>${fmt(r.cancellation,0)} Hz</td><td>${fmt(r.sbir,0)} Hz</td></tr>`).join('')}</tbody></table></div></div></section>
+ <section class="report-section page-break"><h2>Acoustic analysis</h2><dl class="report-data">${[...(needsNumericalModes(acousticRoom(p))?[['Acoustic geometry','Polygonal plan / planar ceiling'],['Rectangular ratio criteria','Not applicable']]:[['Room ratio (H : W : L)',`1 : ${fmt(acousticRoom(p).width/acousticRoom(p).height)} : ${fmt(acousticRoom(p).length/acousticRoom(p).height)}`],['First length mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).length))} Hz`],['First width mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).width))} Hz`],['First height mode',`${fmt(calculationSpeed(p,'modes')/(2*acousticRoom(p).height))} Hz`]]),['Schroeder frequency',`${fmt(analysis.schroeder,0)} Hz`],['Reference RT60',`${fmt(analysis.referenceRT,3)} s`],['Modal speed of sound',`${calculationSpeed(p,'modes')} m/s`],['Commissioning speed',`${calculationSpeed(p,'commissioning')} m/s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="grid2" style="margin-top:15px"><div>${modeChart(roomModes(p),'all')}</div><div><h3>Left main: first reflection nulls</h3><table class="mini-table"><thead><tr><th>Boundary</th><th>Delay</th><th>Path null</th><th>c / 4d</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.boundary}</td><td>${fmt(r.delay)} ms</td><td>${fmt(r.cancellation,0)} Hz</td><td>${fmt(r.sbir,0)} Hz</td></tr>`).join('')}</tbody></table></div></div></section>
  <section class="report-section"><h2>Reverberation measurements</h2><table><thead><tr><th>RT60 (seconds)</th>${BANDS.map(f=>`<th>${f>=1000?f/1000+'k':f} Hz</th>`).join('')}</tr></thead><tbody>${p.measurements.map((row,i)=>`<tr><td>Measurement ${i+1}</td>${row.map(v=>`<td class="table-number">${fmt(v,3)}</td>`).join('')}</tr>`).join('')}<tr><td>Average</td>${averages.map(v=>`<td class="table-number">${fmt(v,3)}</td>`).join('')}</tr><tr><td>Comparison</td>${p.comparison.map(v=>`<td class="table-number">${fmt(v,3)}</td>`).join('')}</tr></tbody></table>${p.measurements.length||p.comparison.some(v=>v!==null)?rtChart():''}</section>
  <section class="report-section page-break"><h2>Delay alignment</h2><table><thead><tr><th>Channel</th><th>Calculated arrival</th><th>Measured arrival</th><th>Source</th><th>Applied delay (${p.advanced.delayMode==='paired'?'normalized pairs':'individual'})</th></tr></thead><tbody>${analysis.speakers.map((s,i)=>`<tr><td>${s.id}</td><td>${fmt(s.distance/calculationSpeed(p,'commissioning')*1000+s.latency)} ms</td><td>${fmt(p.measuredDelays[s.id])} ms</td><td>${delays[i].measured?'Measured':'Calculated'}</td><td>${fmt(delays[i].delay)} ms</td></tr>`).join('')}</tbody></table></section>
  <section class="report-section"><h2>Commissioning & handover · ${done} / ${catalogue.checklist.length} complete</h2><div class="checklist">${catalogue.checklist.map((text,i)=>`<label class="${p.checklist[i]?'done':''}"><span>${p.checklist[i]?'☑':'☐'}</span><span>${esc(text)}</span></label>`).join('')}</div></section>
@@ -351,7 +384,9 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-mode-key],[data-listening-point]');if(!b||b.disabled)return;
  if(b.dataset.roomPanel){ui.roomPanel=b.dataset.roomPanel;tab='room';render();return;}
  if(b.dataset.equipmentPage){ui.equipmentPage=b.dataset.equipmentPage;render();return;}
- if(workspaceTools.click(e,b)||features.click(e,b))return;
+ if(geometryEditor.click(e,b)||numericalTools.click(e,b)||workspaceTools.click(e,b)||features.click(e,b))return;
+ if(b.hasAttribute('data-mount-independent')){commit(()=>changeMount(p,groupFor(),selected,'independent'));return;}
+ if(b.hasAttribute('data-mount-linked')){commit(()=>selected=changeMount(p,groupFor(),selected,'linked')||selected);return;}
  if(b.hasAttribute('data-close')){modal.close();catalogueContext=null;return;}
  if(b.dataset.tab){tab=b.dataset.tab;render();return;}
  if(b.dataset.view){view=b.dataset.view;render();return;}
@@ -405,14 +440,15 @@ document.addEventListener('input',e=>{
 
 document.addEventListener('change',e=>{
  if(e.target.hasAttribute('data-delay-details')){ui.delayDetails=e.target.checked;render();return;}
- if(workspaceTools.change(e)||features.change(e))return;
+ if(geometryEditor.change(e)||numericalTools.change(e)||workspaceTools.change(e)||features.change(e))return;
  const el=e.target;
+ if(el.dataset.mountField){if(!el.checkValidity()||el.value===''){el.reportValidity();return;}try{commit(()=>changeMount(p,groupFor(),selected,el.dataset.mountField,el.type==='number'?toMetres(Number(el.value),p.units):el.value));}catch(error){toast(error.message,true);render();}return;}
  if(el.id==='catalogue-type'){filterCatalogue();return;}
  if(el.id==='custom-type'){
   const passive=el.value==='passive';$('#active-specs').hidden=passive;$('#passive-specs').hidden=!passive;
   $('#active-specs input').required=!passive;$('#passive-specs').querySelectorAll('input').forEach(i=>i.required=passive);return;
  }
- if(el.dataset.ratio){commit(()=>p.listener.y=p.room.length*+el.value/100);return;}
+ if(el.dataset.ratio){commit(()=>{const b=roomBounds(p.room);p.listener=closestRoomPoint(p.room,{...p.listener,y:b.minY+p.room.length*+el.value/100});});return;}
  if(el.dataset.check!==undefined){commit(()=>p.checklist[+el.dataset.check]=el.checked);return;}
  if(el.dataset.bridged){commit(()=>p.speakers.find(g=>g.id===el.dataset.bridged).bridged=el.checked);return;}
  if(el.dataset.measurement!==undefined||el.dataset.comparison!==undefined){
@@ -426,11 +462,12 @@ document.addEventListener('change',e=>{
   if(el.type==='number'&&(!el.checkValidity()||el.value===''||!Number.isFinite(value))){el.reportValidity();render();return;}
   if(el.dataset.dimension)value=toMetres(value,p.units);
   if(path.startsWith('room.')&&(value<.5||value>100)){toast('Room dimensions must be between 0.5 and 100 metres.',true);render();return;}
+  if(path.startsWith('listener.')&&!pointInRoom(p.room,{...p.listener,[path.split('.')[1]]:value})){toast('The listener must be inside the floor plan and below the local ceiling.',true);render();return;}
   if(path==='reflection.delay'&&(value<.01||value>100)||path==='reflection.coefficient'&&(value<0||value>1)){toast('Reflection values are outside the supported range.',true);render();return;}
   commit(()=>{
    if(path==='subwooferCount'){const g=p.speakers.find(g=>g.id==='LFE');setSubCount(g,+value,p.room);}
    else if(path.startsWith('speaker.')){const [,id,k]=path.split('.'),g=p.speakers.find(g=>g.id===id);if(k==='gain')value=+value;if(k==='mirrorPair'){value=value==='true';if(value){p.cluster=false;g.x=-Math.abs(g.x);}}if(['x','y','z'].includes(k)){const pos=speakerPosition(g,selected);pos[k]=value;selected=positionSpeaker(g,selected,[pos.x,pos.y,pos.z]);}else g[k]=value;}
-   else if(path.includes('.')){const [a,b]=path.split('.');p[a][b]=value;if(a==='room'){p.listener.y=clamp(p.listener.y,0,p.room.length);p.listener.x=clamp(p.listener.x,-p.room.width/2,p.room.width/2);p.listener.z=clamp(p.listener.z,0,p.room.height);}}
+   else if(path.includes('.')){const [a,b]=path.split('.');p[a][b]=value;if(a==='room')p.listener=closestRoomPoint(p.room,p.listener);}
    else{p[path]=value;if(path==='layout'){relayout(p);p.preset='Custom project';}}
   });
  }
@@ -496,15 +533,15 @@ document.addEventListener('pointermove',e=>{
  if(Math.hypot(local.x-start.x,local.y-start.y)>2)drag.moved=true;
  if(!drag.moved)return;
  const g=drag.isListener?null:groupFor(drag.id),old=g?original.speakers.find(s=>s.id===g.id):original.listener;
- const scale=mode==='plan'?Math.min(490/p.room.width,362/p.room.length):Math.min(540/p.room.length,300/p.room.height);
+ const scale=mode==='plan'?Math.min(490/p.room.width,362/p.room.length):Math.min(540/p.room.length,300/roomMetrics(p.room).maxHeight);
  const dx=(local.x-start.x)/scale,dy=(local.y-start.y)/scale;
  const target=drag.isListener?p.listener:speakerPosition(g,drag.nextId||drag.id),startCoords=drag.isListener?original.listener:speakerPosition(old,drag.id);
  if(mode==='plan'){
-  const startX=startCoords.x,x=clamp(startX+dx,-p.room.width/2,p.room.width/2),y=clamp(startCoords.y+dy,0,p.room.length);
+  const q=closestRoomPoint(p.room,{x:startCoords.x+dx,y:startCoords.y+dy,z:startCoords.z}),x=q.x,y=q.y;
   if(drag.isListener){target.x=x;target.y=y;}else selected=drag.nextId=positionSpeaker(g,drag.nextId||drag.id,[x,y,startCoords.z]);
- }else{target.y=clamp(startCoords.y+dx,0,p.room.length);target.z=clamp(startCoords.z-dy,0,p.room.height);if(!drag.isListener)selected=drag.nextId=positionSpeaker(g,drag.nextId||drag.id,[target.x,target.y,target.z]);}
+ }else{Object.assign(target,closestRoomPoint(p.room,{...startCoords,y:startCoords.y+dx,z:startCoords.z-dy}));if(!drag.isListener)selected=drag.nextId=positionSpeaker(g,drag.nextId||drag.id,[target.x,target.y,target.z]);}
  const ox=(680-p.room.width*scale)/2,oy=(490-p.room.length*scale)/2;
- const project=s=>mode==='plan'?[ox+(s.x+p.room.width/2)*scale,oy+s.y*scale]:[(680-p.room.length*scale)/2+s.y*scale,378-s.z*scale];
+ const b=roomBounds(p.room),project=s=>mode==='plan'?[ox+(s.x-b.minX)*scale,oy+(s.y-b.minY)*scale]:[(680-p.room.length*scale)/2+(s.y-b.minY)*scale,378-s.z*scale];
  const coords=drag.isListener?[{selector:'[data-listener]',...p.listener}]:expandSpeakers(p).filter(s=>s.groupId===g.id).map(s=>({selector:`[data-speaker="${s.id}"]`,...s}));
  for(const s of coords){const [x,y]=project(s);const node=svg.querySelector(s.selector);node?.setAttribute('transform',`translate(${x} ${y})`);node?.classList.toggle('selected',s.id===selected);}
 });
@@ -515,6 +552,7 @@ document.addEventListener('pointerup',e=>{
 });
 document.addEventListener('pointercancel',()=>{if(drag){p=drag.original;selected=drag.selectedBefore;drag=null;render();}});
 document.addEventListener('keydown',e=>{
+ if(geometryEditor.key(e))return;
  const shortcut=historyShortcut(e);if(shortcut&&!nativeUndoTarget(e.target)&&!modal.open){e.preventDefault();changeHistory(shortcut);return;}
  if(interfaceKey(e))return;
  workspaceTools.key(e);features.key(e);
@@ -529,13 +567,13 @@ document.addEventListener('keydown',e=>{
  commit(()=>{
   const group=isListener?null:groupFor(speakerId),target=isListener?p.listener:speakerPosition(group,speakerId);
   if(mode==='plan'){
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const x=clamp(target.x+(e.key==='ArrowLeft'?-1:1)*delta,-p.room.width/2,p.room.width/2);target.x=x;}
-   else target.y=clamp(target.y+(e.key==='ArrowUp'?-1:1)*delta,0,p.room.length);
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const x=clamp(target.x+(e.key==='ArrowLeft'?-1:1)*delta,roomBounds(p.room).minX,roomBounds(p.room).maxX);target.x=x;}
+   else target.y=clamp(target.y+(e.key==='ArrowUp'?-1:1)*delta,roomBounds(p.room).minY,roomBounds(p.room).maxY);
   }else{
-   if(e.key==='ArrowLeft'||e.key==='ArrowRight')target.y=clamp(target.y+(e.key==='ArrowLeft'?-1:1)*delta,0,p.room.length);
-   else target.z=clamp(target.z+(e.key==='ArrowUp'?1:-1)*delta,0,p.room.height);
+   if(e.key==='ArrowLeft'||e.key==='ArrowRight')target.y=clamp(target.y+(e.key==='ArrowLeft'?-1:1)*delta,roomBounds(p.room).minY,roomBounds(p.room).maxY);
+   else target.z=clamp(target.z+(e.key==='ArrowUp'?1:-1)*delta,0,ceilingHeight(p.room,target.x,target.y));
   }
-  if(!isListener)selected=positionSpeaker(group,speakerId,[target.x,target.y,target.z]);
+  Object.assign(target,closestRoomPoint(p.room,target));if(!isListener)selected=positionSpeaker(group,speakerId,[target.x,target.y,target.z]);
  });
  document.querySelector(isListener?'#interactive-diagram [data-listener]':`#interactive-diagram [data-speaker="${selected}"]`)?.focus();
 });
