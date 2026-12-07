@@ -11,7 +11,7 @@ export function rtStatistics(p){
   const values=p.measurements.map((row,index)=>({value:row[i],index})).filter(v=>finite(v.value,.001,30)),sample=workbook?values.filter(v=>v.index<10):values,n=sample.length,mean=values.length?values.reduce((sum,v)=>sum+v.value,0)/values.length:null;
   const spread=values.length?{min:Math.min(...values.map(v=>v.value)),max:Math.max(...values.map(v=>v.value))}:null;
   const coefficient=n<2?null:settings.statsMode==='student'?studentTQuantile((1+settings.confidence)/2,n-1):normalQuantile(workbook?settings.confidence:(1+settings.confidence)/2);
-  const method=workbook?'Workbook normal':settings.statsMode==='student'?'Student t':'Normal z';
+  const method=workbook?'Dolby reference normal':settings.statsMode==='student'?'Student t':'Normal z';
   if(n<2)return {f,n,total:values.length,mean,sd:null,z:coefficient,coefficient,method,margin:null,lower:null,upper:null,outliers:[],spread,review:null};
   const sampleMean=sample.reduce((sum,v)=>sum+v.value,0)/n,sd=Math.sqrt(sample.reduce((sum,v)=>sum+(v.value-sampleMean)**2,0)/(n-1)),margin=coefficient*sd/Math.sqrt(n),lower=workbook?excelRound(mean-margin,2):mean-margin,upper=workbook?excelRound(mean+margin,2):mean+margin;
   const fences=workbook?{lower,upper}:reviewFences(values.map(v=>v.value));

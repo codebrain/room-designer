@@ -4,7 +4,7 @@ from pathlib import Path
 
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
-parser.add_argument('--output',type=Path,default=root.parent/'Room_Designer_GitHub_Pages_v3.2.0.zip')
+parser.add_argument('--output',type=Path,default=root.parent/'Room_Designer_GitHub_Pages_v3.4.0.zip')
 args=parser.parse_args()
 files=[]
 for name in ['dist','scripts','tests','docs','.github']:
@@ -21,7 +21,7 @@ try:
     clean=not subprocess.check_output(['git','status','--porcelain'],cwd=root,text=True).strip()
 except (subprocess.CalledProcessError,FileNotFoundError):
     commit=None;clean=None
-manifest={'name':'Room Designer','version':json.loads((root/'package.json').read_text())['version'],'sourceCommit':commit,'sourceWorkingTreeClean':clean,'entryPoint':'dist/index.html','pagesWorkflow':'.github/workflows/pages.yml','defaultExample':'Hobart music studio','defaultLayout':'7.2.2','runtimeDependencies':[],'files':{str(p.relative_to(root)):{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files}}
+manifest={'name':'Room Designer','version':json.loads((root/'package.json').read_text())['version'],'sourceCommit':commit,'sourceWorkingTreeClean':clean,'entryPoint':'dist/index.html','userGuide':'dist/guide.html','userGuideSource':'docs/USER_GUIDE.md','pagesWorkflow':'.github/workflows/pages.yml','defaultExample':'Hobart music studio','defaultLayout':'7.1.2','defaultRoomMetres':{'length':7.45,'width':5.45,'height':2.6},'runtimeDependencies':[],'files':{str(p.relative_to(root)):{'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest()} for p in files}}
 args.output.parent.mkdir(parents=True,exist_ok=True)
 with zipfile.ZipFile(args.output,'w',zipfile.ZIP_DEFLATED) as z:
     for p in files:z.write(p,'room-designer/'+str(p.relative_to(root)))

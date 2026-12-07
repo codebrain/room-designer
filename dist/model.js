@@ -4,7 +4,7 @@ import {speakerPosition} from './subwoofers.js';
 import {workbookFeedback} from './workbook-feedback.js';
 import {calculationSpeed,engineeringMethod,referenceRTForRoom} from './calculation-policy.js';
 export const SCHEMA_VERSION = 1;
-export const LAYOUTS = ['2.0','2.1','5.1','5.1.2','5.1.4','7.1','7.1.2','7.2.2','7.1.4','7.2.4','7.1.6','9.1.4','9.1.6'];
+export const LAYOUTS = ['2.0','2.1','2.2','5.1','5.1.2','5.1.4','7.1','7.1.2','7.2.2','7.1.4','7.2.4','7.1.6','9.1.4','9.1.6'];
 export const BANDS = [125,250,500,1000,2000,4000,8000];
 export const FT = 3.28083989501312;
 export const clone = v => JSON.parse(JSON.stringify(v));
@@ -38,7 +38,7 @@ export function defaultProject(catalogue) {
 }
 
 export function hobartDemoProject(catalogue){
- const p=defaultProject(catalogue);p.name='Hobart music studio';p.preset='Hobart music studio demo';p.layout='7.2.2';p.cluster=false;p.advanced.placementMethod='circle';relayout(p);
+ const p=defaultProject(catalogue);p.name='Hobart music studio';p.preset='Hobart music studio demo';p.room={length:7.45,width:5.45,height:2.6};p.layout='7.1.2';p.cluster=false;p.advanced.placementMethod='circle';p.advanced.trial={...p.room};p.advanced.roomOverride={enabled:false,...p.room,frontOffset:0};relayout(p);
  const monitor=catalogue.speakers.find(s=>s.name==='Neumann KH 120 II')?.id||null;
  for(const g of p.speakers)if(!g.modelId)g.modelId=monitor;
  return p;

@@ -1,8 +1,13 @@
+import {UI_ICONS,uiIcon,createInterfaceState,actionMenu,disclosure,localTabs,localPanel,rememberDisclosure,dismissMenus,interfaceKey,organizeEquipment} from './interface.js';
 import {ProjectHistory,historyShortcut,nativeUndoTarget} from './project-history.js';
+import {PROJECT_LINKS} from './project-links.js';
+import {responseChart} from './response-chart.js';
+import {installResponseCharts} from './chart-interactions.js';
+import {methodsContent} from './methodology-ui.js';
 import {createWorkspaceTools,subwooferControls} from './workspace-tools.js';
 import {parseSpectrumText} from './comparison.js';
 import {speakerPosition,setSubCount} from './subwoofers.js';
-import {speakerGuidanceNote} from './dolby-guidance.js';
+import {speakerGuidance,speakerGuidanceNote} from './dolby-guidance.js';
 import {createRoomPreset} from './presets.js';
 import {calculationSpeed,methodLabel} from './calculation-policy.js';
 import {pairedDelays} from './advanced.js';
@@ -14,7 +19,8 @@ import {importExcelWorkbook} from './workbook-import.js';
 const $=s=>document.querySelector(s);
 const app=$('#app'),modal=$('#modal');
 const KEY='room-designer-project-v1';
-const icons={
+installResponseCharts();
+const icons={...UI_ICONS,
  room:'M3 4h18v16H3z M3 14h6v6 M9 4v4 M21 12h-4',
  speaker:'M6 3h12v18H6z M9 8h6 M15.5 15a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
  wave:'M2 12h2l2-7 3 14 3-16 3 16 3-14 2 7h2',
@@ -47,9 +53,11 @@ const signed=(v,n=1)=>v===null||!Number.isFinite(v)?'—':`${v>=0?'+':''}${fmt(v
 const uid=()=>crypto.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
 let catalogue,p,analysis,tab='room',view='3d',selected='L',allFeedback=false;
 const history=new ProjectHistory();
+const ui=createInterfaceState();
+function selectSpeaker(id){selected=id;ui.roomPanel='speaker';}
 let catalogueContext=null,drag=null,toastTimeout,lastSaveError=false;
-const workspaceTools=createWorkspaceTools({project:()=>p,mutate:commit,render,toast,replace:value=>p=value});
-const features=createEnhancements({project:()=>p,analysis:()=>analysis,catalogue:()=>catalogue,selected:()=>selected,select:id=>selected=id,tab:()=>tab,view:()=>view,mutate:commit,render,modal:showModal,form:formModal,toast,uid,replace:value=>p=value,setTab:value=>tab=value,context:()=>catalogueContext,setContext:value=>catalogueContext=value,close:()=>modal.close(),openCatalogue,rawCustomSpeaker:customSpeakerDialog});
+const workspaceTools=createWorkspaceTools({project:()=>p,mutate:commit,render,toast,replace:value=>p=value,ui});
+const features=createEnhancements({project:()=>p,analysis:()=>analysis,catalogue:()=>catalogue,selected:()=>selected,select:selectSpeaker,tab:()=>tab,view:()=>view,mutate:commit,render,modal:showModal,form:formModal,toast,uid,replace:value=>p=value,setTab:value=>tab=value,context:()=>catalogueContext,setContext:value=>catalogueContext=value,close:()=>modal.close(),openCatalogue,rawCustomSpeaker:customSpeakerDialog,ui});
 
 try{
   const response=await fetch('./data/catalogue.json');
@@ -84,62 +92,86 @@ function render(){
   features.beforeRender();
   analysis=analyze(p,catalogue);
   if(!analysis.speakers.some(s=>s.id===selected))selected=analysis.speakers[0]?.id||'L';
+  const design=['room','speakers'].includes(tab);
   app.innerHTML=`
-    <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon('room')}</span><span class="brand-name">Room Designer</span></div>
-      <div class="top-actions"><span class="saved">${savedLabel()}</span><button class="btn-quiet" data-action="import">${icon('import')}<span class="button-text optional">Import project</span></button><button class="btn-primary" data-action="export">${icon('export')}<span class="button-text">Export project</span></button></div></header>
+    <header class="topbar app-header"><div class="brand"><span class="brand-mark" aria-hidden="true">${icon('room')}</span><span class="brand-name">Room Designer</span></div>
+      <div class="top-actions">
+        <span class="saved">${savedLabel()}</span>
+        ${actionMenu('project','Project',[
+          {label:'New room',attrs:'data-preset="empty"',symbol:'folder'},
+          {label:'Example Rooms',attrs:'data-action="presets"'},
+          {label:'Project details',attrs:'data-action="project"'},
+          {separator:true},
+          {label:'Import project',attrs:'data-action="import"'},
+          {label:'Export project JSON',attrs:'data-action="export"'},
+          {label:'Print design report',attrs:'data-action="print"'},
+        ],{symbol:'folder',text:true})}
+        <div class="history-actions" aria-label="Project history"><button class="icon-btn" data-action="undo" title="Undo · Ctrl+Z / Cmd+Z" aria-label="Undo last project change" aria-keyshortcuts="Control+Z Meta+Z" ${history.canUndo?'':'disabled'}>${icon('undo')}</button><button class="icon-btn" data-action="redo" title="Redo · Ctrl+Shift+Z / Cmd+Shift+Z" aria-label="Redo last project change" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" ${history.canRedo?'':'disabled'}>${icon('redo')}</button></div>
+        <button class="btn-primary export-project" data-action="export" aria-label="Export project" title="Download the complete project as JSON">${icon('export')}<span>Export</span></button>
+        <a class="icon-btn source-link" href="${PROJECT_LINKS.source}" target="_blank" rel="noopener noreferrer" aria-label="View source code on GitHub (opens in a new tab)" title="Source code on GitHub">${icon('github')}</a>
+        ${actionMenu('help','Help and settings',[
+          {label:'User guide',href:'./guide.html'},
+          {label:'Calculation reference',href:'./calculations.html'},
+          {separator:true},
+          {label:'Methods & improvements',attrs:'data-action="methods"'},
+          {label:'Calculation settings',attrs:'data-action="acoustic-settings"'},
+          {label:'Capabilities & limitations',attrs:'data-enhance="coverage"'},
+          {separator:true},
+          {label:'Keyboard & mouse controls',attrs:'data-action="shortcuts"'},
+        ],{symbol:'sliders'})}
+      </div></header>
     <main class="workspace">
-      <div class="project-head"><div><div class="eyebrow">ROOM DESIGN / ${esc(p.preset||'YOUR PROJECT')}</div><div class="project-title"><h1>${esc(p.name)}</h1><button class="icon-btn" data-action="project" aria-label="Edit project details">${icon('edit')}</button></div><p class="subtitle">${esc(p.purpose==='music'?'Music studio':'Home entertainment studio')}<span class="muted">&nbsp; / &nbsp;</span>${p.layout} monitoring</p></div><div class="project-actions"><button class="btn-quiet" data-action="undo" title="Ctrl+Z / Cmd+Z" aria-label="Undo last project change" aria-keyshortcuts="Control+Z Meta+Z" ${history.canUndo?'':'disabled'}>${icon('undo')}Undo</button><button class="btn-quiet" data-action="redo" title="Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y" aria-label="Redo last project change" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" ${history.canRedo?'':'disabled'}>Redo</button><button class="btn-quiet" data-action="presets">${icon('layers')}Presets</button><button class="btn-quiet" data-action="print">${icon('print')}<span>Print report</span></button></div></div>
-      <nav class="tabs" aria-label="Workspace sections">${[['room','room','Room design'],['speakers','speaker','Loudspeakers'],['acoustics','wave','Acoustics'],['commissioning','clipboard','Commissioning'],['compare','layers','A/B compare'],['report','report','Design report']].map(([id,ic,label])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}" aria-current="${tab===id?'page':'false'}">${icon(ic)}${label}${id==='speakers'?`<span class="tab-count">${analysis.speakers.length}</span>`:''}</button>`).join('')}</nav>
-      <section id="view-content">${tab==='room'?roomView():tab==='speakers'?speakersView():tab==='acoustics'?acousticsView():tab==='commissioning'?commissioningView():tab==='compare'?workspaceTools.comparisonView():reportView()}</section>
-      <footer class="footer"><span>Room Designer 3.2.0 &nbsp;·&nbsp; Workbook v${catalogue.version} &nbsp;·&nbsp; ${catalogue.speakers.length.toLocaleString()} speakers &nbsp;·&nbsp; ${catalogue.amplifiers.length} amplifiers</span><button data-action="methods">${icon('help')}Calculations & source</button></footer>
+      <div class="project-head"><div class="project-title"><h1>${esc(p.name)}</h1><span class="project-context">${esc(p.layout)} · ${p.purpose==='music'?'Music':'Home playback'}</span></div><div class="project-context-actions"><button class="method-chip" data-action="methods" title="View active calculation assumptions">${p.advanced.analysisMethod==='engineering'?'Engineering methods':'Dolby reference'}</button><button class="review-chip ${analysis.warnings.some(w=>w.severity==='error')?'has-errors':''}" data-room-panel="review" title="Review room and equipment checks">${icon(analysis.warnings.length?'warning':'check')}${analysis.warnings.length?`${analysis.warnings.length} checks`:'Checks clear'}</button></div></div>
+      <nav class="tabs primary-tabs" aria-label="Workspace sections">${[['room','room','Design'],['acoustics','wave','Analyse'],['commissioning','clipboard','Measure'],['compare','layers','Compare'],['report','report','Report']].map(([id,ic,label])=>`<button class="tab ${(id==='room'?design:tab===id)?'active':''}" data-tab="${id}" aria-current="${(id==='room'?design:tab===id)?'page':'false'}">${icon(ic)}${label}</button>`).join('')}</nav>
+      ${design?localTabs('design',[['room','Room layout'],['speakers','Equipment']],tab,'data-tab').replace(/aria-controls="design-panel-(room|speakers)"/g,'aria-controls="view-content"'):''}
+      <section id="view-content" ${design?`role="tabpanel" aria-labelledby="design-tab-${tab}"`:''}>${tab==='room'?roomView():tab==='speakers'?speakersView():tab==='acoustics'?acousticsView():tab==='commissioning'?commissioningView():tab==='compare'?workspaceTools.comparisonView():reportView()}</section>
+      <footer class="footer"><span>Room Designer 3.4.0 · ${catalogue.speakers.length.toLocaleString()} speakers · ${catalogue.amplifiers.length} amplifiers</span></footer>
     </main>`;
   features.decorate();
   workspaceTools.decorate();
+  if(tab==='speakers')organizeEquipment($('#view-content'),ui);
 }
 
 function roomView(){
- return `<div class="layout-grid">
-  <aside class="panel inputs-panel"><div class="panel-header"><div class="panel-title">${icon('settings')}<h2>Room setup</h2></div><div class="unit-switch" aria-label="Measurement units"><button data-units="metric" class="${p.units==='metric'?'active':''}">m</button><button data-units="imperial" class="${p.units==='imperial'?'active':''}">ft</button></div></div>
-  <div class="panel-pad">
-  <div class="room-dimensions"><div class="section-label">${icon('room')}<h2>Working space</h2></div><div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:0.5,step:0.001})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:0.5,step:0.001})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:0.5,step:0.001})}</div></div>
-  ${selectField('Channel layout','layout',p.layout,LAYOUTS)}
-  ${selectField('Application','purpose',p.purpose,[['music','Music studio'],['post','Home entertainment']])}
-  <hr><div class="section-label">${icon('headphones')}<h2>Listening position</h2></div>
-  ${numberField('From front wall','listener.y',p.listener.y,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.length,p.units),step:0.01})}
-  ${numberField('Ear height','listener.z',p.listener.z,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.height,p.units),step:0.01})}
-  <div class="field" style="grid-column:1/-1"><label for="mix-ratio">Room length <span class="mono text-accent">${fmt(p.listener.y/p.room.length*100,0)}%</span></label><input id="mix-ratio" type="range" min="10" max="90" step="1" value="${p.listener.y/p.room.length*100}" data-ratio="true" aria-label="Listening position as percentage of room length"><div class="range-labels"><span>FRONT</span><span>REAR</span></div></div>
-  <div class="input-metric"><span>Floor area</span><strong class="mono">${fmt(analysis.area*(p.units==='imperial'?10.7639104167:1),1)} ${unit()}²</strong></div>
-  </div></aside>
-  <div class="panel visualizer"><div class="metrics">${metric('Room volume',fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1),`${unit()}³`)}${metric('Configuration',p.layout,'channels')}${metric('Listening radius',dist(p.radius),unit())}${metric('Speaker count',analysis.speakers.length,'channels')}</div>
-    <div class="viz-heading"><h2>Speaker layout</h2><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}">${label}</button>`).join('')}</div></div>
+ return `<div class="design-stage">
+  <div class="panel visualizer"><div class="viz-heading"><div><h2>Room layout</h2><p class="canvas-summary">${dist(p.room.length)} × ${dist(p.room.width)} × ${dist(p.room.height)} ${unit()}<span>·</span>${fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1)} ${unit()}³<span>·</span>${analysis.speakers.length} speakers</p></div><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}" aria-pressed="${view===id}">${label}</button>`).join('')}</div></div>
     <div class="diagram-wrap" id="interactive-diagram">${diagram(view)}</div>
-    <div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="diagram-hint">Select a speaker to inspect · Drag to place</span></div>
-    <div class="diagram-toolbar"><span class="hint">Linked pairs stay symmetrical; independent subs move separately. Crossing centre swaps linked L/R labels.</span><button class="btn-quiet" data-action="placement">${icon('reset')}Auto-place</button></div>
+    <div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="diagram-hint">Select a speaker to edit it</span></div>
   </div>
-  ${inspector()}
- </div>${feedbackView(false)}`;
+  <aside class="panel room-tools" aria-label="Design tools">
+   ${localTabs('room-tools',[['room','Room'],['speaker','Speaker'],['review','Review',analysis.warnings.length]],ui.roomPanel,'data-room-panel')}
+   ${localPanel('room-tools','room',ui.roomPanel,roomSetup())}
+   ${localPanel('room-tools','speaker',ui.roomPanel,inspector())}
+   ${localPanel('room-tools','review',ui.roomPanel,feedbackView(true))}
+  </aside>
+ </div>`;
 }
+function roomSetup(){return `<div class="tool-pad room-setup"><div class="tool-section-head"><h2>Room dimensions</h2><div class="unit-switch" aria-label="Measurement units"><button data-units="metric" class="${p.units==='metric'?'active':''}" aria-pressed="${p.units==='metric'}">m</button><button data-units="imperial" class="${p.units==='imperial'?'active':''}" aria-pressed="${p.units==='imperial'}">ft</button></div></div>
+ <div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}</div>
+ ${selectField('Channel layout','layout',p.layout,LAYOUTS)}
+ <div class="tool-section-head"><h3>Listening position</h3></div>
+ ${numberField('From front wall','listener.y',p.listener.y,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.length,p.units)})}
+ ${numberField('Ear height','listener.z',p.listener.z,{dim:true,unit:unit(),min:0,max:toDisplay(p.room.height,p.units)})}
+ <div class="field"><label for="mix-ratio">Room length <span class="mono text-accent">${fmt(p.listener.y/p.room.length*100,0)}%</span></label><input id="mix-ratio" type="range" min="10" max="90" step="1" value="${p.listener.y/p.room.length*100}" data-ratio="true" aria-label="Listening position as percentage of room length"><div class="range-labels"><span>Front</span><span>Rear</span></div></div>
+ <button class="btn-quiet tool-primary" data-action="placement">${icon('reset')}Auto-place speakers</button>
+ ${disclosure('room-options','More room settings',`${selectField('Application','purpose',p.purpose,[['music','Music studio'],['post','Home entertainment']])}<p class="hint">Listening radius: ${dist(p.radius)} ${unit()} · floor area ${fmt(analysis.area*(p.units==='imperial'?10.7639104167:1),1)} ${unit()}².</p><button data-action="acoustic-settings">Physical assumptions</button><button data-enhance="analysis-room">Acoustic enclosure</button>`,ui)}
+ </div>`;}
 function metric(label,value,u=''){return `<div class="metric"><div class="metric-label">${label}</div><div class="metric-value">${value}<small>${u}</small></div></div>`;}
 
 function inspector(){
  const s=selectedSpeaker();if(!s)return '';
- const g=groupFor(s.id),spec=s.spec,coords=speakerPosition(g,s.id);
- const mirror=linkedPair(g)&&g.labels[1]===s.id;
- return `<aside class="panel inspector"><div class="panel-header"><div class="panel-title">${icon('speaker')}<h2>Speaker inspector</h2></div></div><div class="panel-pad">
-  <div class="inspector-section"><div class="row" style="margin-bottom:20px"><span class="selected-badge">${esc(s.id)}</span><div><div class="selected-name">${esc(s.name)}</div><div class="selected-meta">${g.id==='LFE'?`${g.labels.length} subwoofer unit${g.labels.length>1?'s':''}${g.independentPositions?' · independent':''}`:g.labels.length===2?'Linked stereo pair':'Individual channel'}</div></div></div>
-  <div class="field"><label>Speaker model</label><button class="equipment-button" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker model')}</span>${icon('search')}</button>${spec?`<span class="hint">${spec.type==='active'?`Active · ${fmt(spec.peakSPL,0)} dB peak @ 1 m`:`Passive · ${spec.power} W · ${spec.impedance} Ω`}</span>`:''}</div>
-  ${selectField('Mounting gain',`speaker.${g.id}.gain`,String(g.gain),[['0',g.id==='LFE'||g.id==='BM'?'Floor / single boundary · 0 dB':'Free space · 0 dB'],['2','Against boundary · +2 dB'],['4','Corner · +4 dB']])}
-  ${g.id==='LFE'?selectField('LFE subwoofer units','subwooferCount',String(g.labels.length),[1,2,3,4,5,6].map(n=>[String(n),`${n} unit${n>1?'s':''}`])):''}${subwooferControls(p,g,s)}
-  </div><hr>
-  <div class="inspector-section"><div class="row between" style="margin-bottom:15px"><h3>Position</h3><span class="pill">${unit()}</span></div><div class="fields3">
-  ${numberField('X',`speaker.${g.id}.x`,coords.x,{dim:true,unit:unit(),step:0.01,id:'speaker-x'})}
-  ${numberField('Y',`speaker.${g.id}.y`,coords.y,{dim:true,unit:unit(),step:0.01,id:'speaker-y'})}
-  ${numberField('Z',`speaker.${g.id}.z`,coords.z,{dim:true,unit:unit(),step:0.01,id:'speaker-z'})}
-  </div><p class="hint" style="margin-bottom:17px">X: room centre · Y: front wall · Z: floor</p><div class="readouts">${readout('Distance',dist(s.distance),unit())}${readout('Azimuth',signed(s.signedAzimuth,1),'°')}${readout('Elevation',fmt(s.elevation,1),'°')}${readout('Added delay',fmt(s.delay,2),'ms')}</div>${speakerGuidanceNote(s,p)}</div><hr>
-  <div class="inspector-section"><div class="row between"><h3>SPL headroom</h3><button class="icon-btn btn-quiet" data-action="settings" aria-label="SPL calculation settings">${icon('settings')}</button></div><div class="readouts" style="margin-top:14px">${readout('Continuous',fmt(s.maxSPL,1),'dB')}${readout('Target',fmt(s.target,1),'dB')}</div>
-  <div class="margin-bar ${s.margin!==null&&s.margin<0?'negative':''}"><span style="width:${s.margin===null?0:clamp((s.margin+6)/18*100,8,100)}%"></span></div><div class="margin-label"><span>Estimated reserve</span><span class="mono ${s.margin===null?'':s.margin<0?'text-bad':'text-good'}">${signed(s.margin)} dB</span></div>
-  <div class="status-box ${s.margin!==null&&s.margin<0?'error':s.margin!==null&&s.margin<3?'warning':''}" style="margin-top:17px">${icon(s.margin!==null&&s.margin<3?'warning':'info')}${s.margin===null?'Select a speaker to calculate headroom.':s.margin<0?'Review the speaker choice or monitoring level.':s.margin<3?'Less than 3 dB reserve above target.':'At least 3 dB reserve above the target.'}</div>
-  </div></div></aside>`;
+ const g=groupFor(s.id),spec=s.spec,coords=speakerPosition(g,s.id),guidance=speakerGuidance(s,p);
+ const equipment=`<section class="inspector-section"><div class="field"><label>Speaker model</label><button class="equipment-button" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker model')}</span>${icon('search')}</button>${spec?`<span class="hint">${spec.type==='active'?`Active · ${fmt(spec.peakSPL,0)} dB peak @ 1 m`:`Passive · ${spec.power} W · ${spec.impedance} Ω`}</span>`:''}</div>${selectField('Mounting gain',`speaker.${g.id}.gain`,String(g.gain),[['0',g.id==='LFE'||g.id==='BM'?'Floor / single boundary · 0 dB':'Free space · 0 dB'],['2','Against boundary · +2 dB'],['4','Corner · +4 dB']])}<button data-tab="speakers">Open equipment schedule</button></section>`;
+ const headroom=`<section class="inspector-section"><div class="row between"><h3>SPL headroom</h3><button class="icon-btn" data-action="settings" aria-label="SPL calculation settings" title="SPL calculation settings">${icon('settings')}</button></div><div class="readouts">${readout('Continuous',fmt(s.maxSPL,1),'dB')}${readout('Target',fmt(s.target,1),'dB')}</div><div class="margin-label"><span>Estimated reserve</span><span class="mono ${s.margin===null?'':s.margin<0?'text-bad':'text-good'}">${signed(s.margin)} dB</span></div><p class="hint">${s.margin===null?'Select a model to calculate headroom.':s.margin<0?'Review the speaker choice or monitoring level.':s.margin<3?'Less than 3 dB reserve above target.':'At least 3 dB reserve above target.'}</p></section>`;
+ return `<div class="inspector"><div class="tool-pad"><label class="field"><span>Selected speaker</span><select class="input" data-scene-select aria-label="Selected speaker">${analysis.speakers.map(a=>`<option value="${a.id}" ${a.id===s.id?'selected':''}>${esc(a.id)} · ${esc(a.name)}</option>`).join('')}</select></label>
+ <p class="selected-meta">${g.independentPositions?'Independent subwoofer unit':linkedPair(g)?'Linked pair · mirrored about room centre':'Individual / shared group position'}</p>
+ <section class="inspector-section position-section"><div class="tool-section-head"><h3>Position</h3><button class="btn-quiet" data-enhance="angles">Edit angles</button></div><div class="fields3">${numberField('X',`speaker.${g.id}.x`,coords.x,{dim:true,unit:unit(),id:'speaker-x'})}${numberField('Y',`speaker.${g.id}.y`,coords.y,{dim:true,unit:unit(),id:'speaker-y'})}${numberField('Z',`speaker.${g.id}.z`,coords.z,{dim:true,unit:unit(),id:'speaker-z'})}</div><p class="hint coordinate-key">X: centre · Y: front wall · Z: floor</p><div class="readouts">${readout('Distance',dist(s.distance),unit())}${readout('Azimuth',signed(s.signedAzimuth,1),'°')}${readout('Elevation',fmt(s.elevation,1),'°')}${readout('Added delay',fmt(s.delay,2),'ms')}</div><p class="position-reference"><span>Dolby reference</span>${esc(guidance.reference)}</p></section>
+ ${g.id==='LFE'?selectField('LFE subwoofer units','subwooferCount',String(g.labels.length),[1,2,3,4,5,6].map(n=>[String(n),`${n} unit${n>1?'s':''}`])):''}${subwooferControls(p,g,s,{part:'placement',ui})}
+ ${disclosure('speaker-equipment','Equipment & mounting',equipment,ui)}
+ ${subwooferControls(p,g,s,{part:'signal',ui})}
+ ${disclosure('speaker-dolby',`Dolby guidance <span class="disclosure-meta">${esc(guidance.status)}</span>`,speakerGuidanceNote(s,p),ui)}
+ ${disclosure('speaker-headroom',`SPL headroom <span class="disclosure-meta ${s.margin!==null&&s.margin<0?'text-bad':''}">${s.margin===null?'No model':signed(s.margin)+' dB'}</span>`,headroom,ui)}
+ </div></div>`;
 }
 
 function diagram(mode='plan',report=false){
@@ -182,12 +214,12 @@ function feedbackView(full=true){
 }
 
 function speakersView(){
- return `<div class="page-intro"><div><h2>Loudspeakers & amplification</h2><p>Choose equipment from the workbook catalogue and compare continuous SPL at the listening position. Position changes update every result.</p></div><button class="btn-quiet" data-action="settings">${icon('settings')}SPL settings</button></div>
+ return `<div class="page-intro"><div><h2>Loudspeakers & amplification</h2><p>Choose equipment from the equipment catalogue and compare continuous SPL at the listening position. Position changes update every result.</p></div><button class="btn-quiet" data-action="settings">${icon('settings')}SPL settings</button></div>
  <div class="panel"><div class="panel-header"><div class="row"><h2>Equipment schedule</h2><span class="pill">${p.layout}</span></div><button class="btn-quiet" data-action="extra">${icon('plus')}Add channels</button></div><div class="table-wrap"><table><thead><tr><th>Channels</th><th>Speaker model</th><th>Distance</th><th>Target SPL</th><th>Max. continuous</th><th>Reserve</th><th>Amplifier</th><th>Power required</th><th></th></tr></thead><tbody>${p.speakers.filter(g=>g.enabled).map(g=>{
  const s=analysis.speakers.find(s=>s.groupId===g.id),spec=s?.spec;
  return `<tr><td><button class="btn-quiet" data-inspect="${g.labels[0]}" style="border:none;padding:0">${tag(g)}</button><div class="table-sublabel">${esc(g.name)}</div></td><td><button class="table-select" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker')}</span>${icon('search')}</button><div class="table-sublabel">${spec?`${spec.type==='active'?'Active':`${spec.impedance} Ω · ${spec.power} W passive`} · ${esc(spec.source||'Custom equipment')}`:'No model selected'}</div></td><td class="table-number">${dist(s.distance)} ${unit()}</td><td class="table-number">${fmt(s.target,1)} dB</td><td class="table-number">${fmt(s.maxSPL,1)} dB</td><td class="table-number ${s.margin===null?'muted':s.margin<0?'text-bad':s.margin<3?'text-warn':'text-good'}">${signed(s.margin)} dB</td><td>${spec?.type==='passive'?`<button class="table-select" data-amplifier="${g.id}">${esc(s.amp?.name||'Select amplifier')}${icon('search')}</button><label class="toggle small" style="margin-top:7px"><input type="checkbox" data-bridged="${g.id}" ${g.bridged?'checked':''}>Bridged</label>${s.watts!==null?`<div class="table-sublabel">${fmt(s.watts,2)} W ${s.wattsEstimated?'estimated':'rated'} · <span class="${s.ampMargin<0?'text-bad':'text-good'}">${signed(s.ampMargin)} dB</span></div>`:''}`:'<span class="muted small">Integrated</span>'}</td><td class="table-number">${s.powerRequired===null?'—':`${s.powerRequired.toLocaleString()} W<div class="table-sublabel">${fmt(s.powerRequiredExact,2)} W exact</div>`}</td><td>${(['BM','LFH','LRH','LS1','LS2','LRS1','LRS2'].includes(g.id)||g.id==='LTM'&&!p.layout.endsWith('.6')||g.id==='LW'&&!p.layout.startsWith('9')||g.id==='LRS'&&p.layout.startsWith('5'))?`<button class="icon-btn btn-quiet" data-remove-group="${g.id}" aria-label="Remove ${esc(g.name)}">${icon('trash')}</button>`:''}</td></tr>`;
  }).join('')}</tbody></table></div><div class="table-foot">Active speakers: catalogue peak SPL − 6 dB − distance loss + mounting gain. Passive speakers: RMS power and sensitivity. Targets include the selected headroom. Amplifier margins are checked separately.</div></div>
- <div class="grid2" style="margin-top:20px"><div class="panel panel-pad"><div class="chart-title"><h2>Headroom at the listener</h2><p>Reserve above target SPL, by speaker group</p></div>${headroomChart()}</div><div class="panel panel-pad"><div class="chart-title"><h2>Your equipment catalogue</h2><p>The uploaded workbook’s original cached specifications</p></div><div class="stat-row"><div><strong>${catalogue.speakers.length.toLocaleString()}</strong><small>speaker models</small></div><div><strong>${catalogue.amplifiers.length}</strong><small>amplifiers</small></div><div><strong>${p.customSpeakers.length+p.customAmps.length}</strong><small>custom entries</small></div></div><p class="small muted">Search the catalogue when assigning a model, or add your own specifications. Custom entries are saved with your project.</p><div class="row wrap" style="margin-top:20px"><button class="btn-quiet" data-action="custom-speaker">${icon('plus')}Custom speaker</button><button class="btn-quiet" data-action="custom-amp">${icon('plus')}Custom amplifier</button></div></div></div>${feedbackView()}`;
+ <div class="grid2" style="margin-top:20px"><div class="panel panel-pad"><div class="chart-title"><h2>Headroom at the listener</h2><p>Reserve above target SPL, by speaker group</p></div>${headroomChart()}</div><div class="panel panel-pad"><div class="chart-title"><h2>Your equipment catalogue</h2><p>Included loudspeaker and amplifier ratings</p></div><div class="stat-row"><div><strong>${catalogue.speakers.length.toLocaleString()}</strong><small>speaker models</small></div><div><strong>${catalogue.amplifiers.length}</strong><small>amplifiers</small></div><div><strong>${p.customSpeakers.length+p.customAmps.length}</strong><small>custom entries</small></div></div><p class="small muted">Search the catalogue when assigning a model, or add your own specifications. Custom entries are saved with your project.</p><div class="row wrap" style="margin-top:20px"><button class="btn-quiet" data-action="custom-speaker">${icon('plus')}Custom speaker</button><button class="btn-quiet" data-action="custom-amp">${icon('plus')}Custom amplifier</button></div></div></div>${feedbackView()}`;
 }
 
 function headroomChart(){
@@ -220,9 +252,8 @@ function axialPatterns(axis){
  }).join('')}<line x1="${68+pos/dim*460}" y1="5" x2="${68+pos/dim*460}" y2="203" stroke="#e5e4db" stroke-dasharray="4 4"/><text x="${clamp(68+pos/dim*460,110,480)}" y="226" text-anchor="middle">Listener ${dist(pos)} ${unit()}</text>${analysis.speakers.filter(s=>(['L','R','C'].includes(s.id)||s.groupId==='LFE')).map(s=>{const value=axis==='length'?s.y+(p.advanced.roomOverride.enabled?p.advanced.roomOverride.frontOffset:0):s.x+room.width/2,x=68+value/dim*460;return `<circle cx="${x}" cy="207" r="3" fill="#b0a0d9"><title>${s.id}: ${dist(value)} ${unit()}</title></circle>`;}).join('')}</svg></div>`;
 }
 function combChart(){
- const x=f=>45+Math.log10(f/20)/Math.log10(p.advanced.reflectionMaxFrequency/20)*520,y=v=>20+(8-v)/36*165;
- const reflection=features.reflectionState(),points=sampleCombResponse(p.advanced.reflectionMaxFrequency,reflection.delay,reflection.coefficient).map(({f,db})=>`${x(f)},${y(clamp(db,-28,8))}`).join(' ');
- return `<svg class="chart" style="height:210px" viewBox="0 0 600 220" role="img" aria-label="Comb filter response for the entered reflection delay">${[-24,-12,0,6].map(v=>`<line x1="45" y1="${y(v)}" x2="565" y2="${y(v)}" stroke="#3b3b34"/><text x="35" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')}${[20,50,100,200,500,1000,2000,5000,10000,20000].filter(f=>f<=p.advanced.reflectionMaxFrequency).map(f=>`<line x1="${x(f)}" y1="20" x2="${x(f)}" y2="185" stroke="#3b3b34" stroke-dasharray="3 5"/><text x="${x(f)}" y="207" text-anchor="middle">${f}</text>`).join('')}<polyline points="${points}" fill="none" stroke="#83cbd5" stroke-width="1.8"/></svg>`;
+ const reflection=features.reflectionState();
+ return responseChart([{name:'Direct + reflection',color:'#83cbd5',values:sampleCombResponse(p.advanced.reflectionMaxFrequency,reflection.delay,reflection.coefficient).map(({f,db})=>({f,spl:db}))}],{label:'Comb filter response for the entered reflection delay',unit:'Level relative to direct sound · dB'});
 }
 
 function commissioningView(){
@@ -231,17 +262,14 @@ function commissioningView(){
  return `<div class="page-intro"><div><h2>Commissioning workspace</h2><p>Record measurements, align the system and keep the handover in one place. Measurements are saved in your project and included in the report.</p></div><span class="pill accent">${done} / ${catalogue.checklist.length} complete</span></div>
  <div class="panel panel-pad"><div class="row between"><h2>System commissioning checklist</h2><span class="mono small muted">${fmt(done/catalogue.checklist.length*100,0)}%</span></div><div class="progress-bar"><span style="width:${done/catalogue.checklist.length*100}%"></span></div><div class="checklist" style="margin-top:14px">${catalogue.checklist.map((text,i)=>`<label class="${p.checklist[i]?'done':''}"><input type="checkbox" data-check="${i}" ${p.checklist[i]?'checked':''}><span>${esc(text)}</span></label>`).join('')}</div></div>
  <div class="panel" style="margin-top:20px"><div class="panel-header"><div><h2>Measured reverberation time</h2><p class="hint" style="margin-top:5px">Octave-band RT60 · seconds · up to 12 measurements</p></div><button class="btn-quiet" data-action="add-measurement" ${p.measurements.length>=12?'disabled':''}>${icon('plus')}Add measurement</button></div><div class="table-wrap"><table class="measure-table"><thead><tr><th>Measurement</th>${BANDS.map(f=>`<th>${f>=1000?`${f/1000}k`:f} Hz</th>`).join('')}<th></th></tr></thead><tbody>${p.measurements.map((row,i)=>`<tr><td>Measurement ${i+1}</td>${BANDS.map((f,j)=>`<td><input class="input measure-input" type="number" value="${row[j]??''}" min="0.001" max="30" step="0.001" data-measurement="${i},${j}" aria-label="Measurement ${i+1}, ${f} Hz, RT60 in seconds"></td>`).join('')}<td><button class="icon-btn btn-quiet" data-remove-measurement="${i}" aria-label="Remove measurement ${i+1}">${icon('trash')}</button></td></tr>`).join('')}${!measured?`<tr><td colspan="9"><div class="empty">Add your first RT60 measurement to compare the room with the reference curves.</div></td></tr>`:''}<tr><td><strong>Average</strong></td>${averages.map(v=>`<td class="table-number text-accent">${fmt(v,3)}</td>`).join('')}<td></td></tr><tr><td>Comparison</td>${BANDS.map((f,j)=>`<td><input class="input measure-input" type="number" value="${p.comparison[j]??''}" min="0.001" max="30" step="0.001" data-comparison="${j}" aria-label="Comparison RT60 at ${f} Hz"></td>`).join('')}<td></td></tr></tbody></table></div></div>
- <div class="grid2" style="margin-top:20px"><div class="panel panel-pad"><div class="chart-title"><h2>RT60 analysis</h2><p>Workbook room-volume reference and frequency-dependent bounds</p></div>${rtChart()}<div class="legend wrap"><span><i class="axis-key" style="background:#f6aa1c"></i>Measured</span><span><i class="axis-key" style="background:#83cbd5"></i>Comparison</span><span><i class="axis-key" style="background:#576f63"></i>Reference bounds</span></div><p class="hint" style="margin-top:15px">Reference T = 0.25 × ∛(V / 100) seconds. The shaded band uses the source’s separate volume-dependent lower/upper equations and octave-band factors. It is an empirical planning benchmark, not a certification assessment.</p></div>
+ <div class="grid2" style="margin-top:20px"><div class="panel panel-pad"><div class="chart-title"><h2>RT60 analysis</h2><p>Room-volume reference and frequency-dependent bounds</p></div>${rtChart()}<p class="hint" style="margin-top:15px">Reference T = 0.25 × ∛(V / 100) seconds. The shaded band uses the source’s separate volume-dependent lower/upper equations and octave-band factors. It is an empirical planning benchmark, not a certification assessment.</p></div>
  <div class="panel panel-pad"><div class="chart-title"><h2>Calibration & handover notes</h2><p>Document the final decisions and listening checks</p></div><div class="fields2">${numberField('Calibration level','calibrationSPL',p.calibrationSPL,{unit:'dB',min:0,max:150,step:0.1})}<div class="field"><label for="target-curve">Target curve</label><input id="target-curve" data-field="targetCurve" data-text="true" value="${esc(p.targetCurve)}" placeholder="e.g. house curve / flat"></div></div><div class="field"><label for="notes">Session notes</label><textarea id="notes" data-field="notes" data-text="true" placeholder="Mic positions, measurement conditions, final EQ decisions, known issues…">${esc(p.notes)}</textarea></div></div></div>
  <div class="panel" style="margin-top:20px"><div class="panel-header"><div><h2>Delay alignment</h2><p class="hint" style="margin-top:4px">Enter measured absolute arrival times to include DSP and hardware latency.</p></div><span class="pill">${p.commissioningSpeed} m/s</span></div><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Distance</th><th>Design arrival</th><th>Hardware latency</th><th>Measured arrival</th><th>Reference arrival</th><th>Applied delay (${p.advanced.delayMode==='paired'?'normalized pairs':'individual'})</th></tr></thead><tbody>${analysis.speakers.map((s,i)=>`<tr><td>${tag(s)}</td><td class="table-number">${dist(s.distance)} ${unit()}</td><td class="table-number">${fmt(s.distance/calculationSpeed(p,'commissioning')*1000)} ms</td><td><input class="input measure-input" type="number" value="${s.latency||0}" min="0" max="10000" step="0.01" data-latency="${s.groupId}" aria-label="${s.id} hardware latency in milliseconds"> <span class="small muted">ms</span></td><td><input class="input measure-input" type="number" value="${p.measuredDelays[s.id]??''}" min="0" max="100000" step="0.01" data-measured-delay="${s.id}" placeholder="—" aria-label="${s.id} measured absolute arrival in milliseconds"> <span class="small muted">ms</span></td><td class="table-number">${fmt(delays[i].value)} ms <span class="table-sublabel">${delays[i].measured?'measured':'calculated'}</span></td><td class="table-number text-accent">${fmt(delays[i].delay)} ms</td></tr>`).join('')}</tbody></table></div><div class="table-foot">Delay is relative to the latest channel. Physical calculation assumptions and source conventions are listed in Methods & improvements. Hardware latency is linked across pairs. A measured arrival replaces the calculated arrival for that channel.</div></div>
  <div class="panel panel-pad" style="margin-top:20px"><div class="row between chart-title"><div><h2>Spectrum trace</h2><p>Import a frequency / SPL text export from a measurement tool</p></div><button class="btn-quiet" data-action="trace">${icon('import')}Import trace</button></div>${p.trace.length?`${traceChart()}<div class="row between"><span class="hint">${p.trace.length.toLocaleString()} points imported · informational trace</span><button class="btn-quiet" data-action="clear-trace">Clear trace</button></div>`:'<div class="empty">Supports two-column CSV, TSV and whitespace-separated frequency (Hz) / SPL (dB) files.</div>'}</div>`;
 }
 function rtChart(){return features.rtChart();}
 function traceChart(){
- const values=p.trace.filter(v=>v.f>=20&&v.f<=20000),min=Math.floor(Math.min(...values.map(v=>v.spl),50)/10)*10,max=Math.ceil(Math.max(...values.map(v=>v.spl),90)/10)*10;
- const x=f=>55+Math.log10(f/20)/3*1030,y=v=>215-(v-min)/(max-min||1)*180;
- const pts=values.map(v=>`${x(v.f)},${y(v.spl)}`).join(' ');
- return `<svg class="chart" viewBox="0 0 1130 260" role="img" aria-label="Imported measured spectrum trace">${[0,.25,.5,.75,1].map(i=>{const v=min+i*(max-min);return `<line x1="55" y1="${y(v)}" x2="1085" y2="${y(v)}" stroke="#3b3b34"/><text x="45" y="${y(v)+4}" text-anchor="end">${fmt(v,0)}</text>`;}).join('')}${[20,50,100,200,500,1000,2000,5000,10000,20000].map(f=>`<text x="${x(f)}" y="244" text-anchor="middle">${f>=1000?f/1000+'k':f}</text>`).join('')}<polyline points="${pts}" fill="none" stroke="#83cbd5" stroke-width="1.5"/></svg>`;
+ return responseChart([{name:'Measured response',color:'#83cbd5',values:p.trace.filter(v=>v.f>=20&&v.f<=20000)}],{label:'Imported measured spectrum trace',unit:'Measured level · dB'});
 }
 
 function reportView(){
@@ -261,7 +289,7 @@ function reportView(){
  <section class="report-section"><h2>Commissioning & handover · ${done} / ${catalogue.checklist.length} complete</h2><div class="checklist">${catalogue.checklist.map((text,i)=>`<label class="${p.checklist[i]?'done':''}"><span>${p.checklist[i]?'☑':'☐'}</span><span>${esc(text)}</span></label>`).join('')}</div></section>
  ${p.notes||p.targetCurve?`<section class="report-section"><h2>Calibration notes</h2><p class="small muted">Calibrated at ${p.calibrationSPL} dB${p.targetCurve?` · Target curve: ${esc(p.targetCurve)}`:''}</p><div class="report-notes" style="margin-top:13px">${esc(p.notes)}</div></section>`:''}
  ${p.trace.length?`<section class="report-section"><h2>Imported spectrum trace</h2>${traceChart()}</section>`:''}
- <p class="report-footnote">Source: ${esc(catalogue.sourceFilename)} · Original cached equipment specifications. Independent web adaptation for planning; not an official Dolby tool or a certification assessment. Core calculations are reimplemented in JavaScript. The source feedback and specialist calculations are ported; native Excel comparison on populated designs remains pending. Room geometry assumes a rectangular enclosure. Confirm design estimates with manufacturer data and measurements.</p>
+ <p class="report-footnote">Room Designer is an independent planning tool, not an official Dolby product or certification assessment. Rectangular room models and equipment estimates have limits. Dolby reference retains selected calculation conventions for comparison; verify the design using manufacturer data and measurements.</p>
  </article></div>`;
 }
 
@@ -289,12 +317,12 @@ function filterCatalogue(){
  const all=amp?[...catalogue.amplifiers,...p.customAmps]:[...catalogue.speakers,...p.customSpeakers];
  const matches=all.filter(s=>(amp||s.role===role)&&(type==='all'||s.type===type)&&q.split(/\s+/).every(w=>s.name.toLowerCase().includes(w)));
  $('#catalogue-results').innerHTML=matches.length?matches.slice(0,100).map(s=>`<button class="catalogue-item" data-choose-equipment="${s.id}"><span>${esc(s.name)}${s.id.startsWith('custom')?'<span class="pill" style="margin-left:8px">Custom</span>':''}</span><span class="spec">${amp?`${s.stereo['8']??'—'} W / 8 Ω<br>${s.channels||'—'} channels`:s.type==='active'?`${fmt(s.peakSPL,1)} dB peak @ 1 m<br>Active`:`${s.power} W RMS · ${s.impedance} Ω<br>${s.sensitivity} dB / 1 W / 1 m`}</span></button>`).join(''):'<div class="empty">No matching equipment. Try another model name or add a custom entry.</div>';
- $('#catalogue-meta').textContent=`${matches.length.toLocaleString()} matching ${amp?'amplifiers':'speakers'}${matches.length>100?' · showing first 100, refine your search':''} · ${amp?'workbook effective power ratings':'original workbook specifications'}`;
+ $('#catalogue-meta').textContent=`${matches.length.toLocaleString()} matching ${amp?'amplifiers':'speakers'}${matches.length>100?' · showing first 100, refine your search':''} · ${amp?'effective amplifier ratings':'catalogue specifications'}`;
 }
 
 function customSpeakerDialog(){
  const context=catalogueContext;
- formModal('Add custom speaker',`<div class="field"><label for="custom-name">Make & model</label><input id="custom-name" name="name" maxlength="160" required placeholder="e.g. My studio monitor"></div><div class="fields2"><div class="field"><label for="custom-type">Speaker type</label><select id="custom-type" name="type"><option value="active">Active</option><option value="passive">Passive</option></select></div><div class="field"><label for="custom-role">Application</label><select id="custom-role" name="role"><option value="monitor">Studio monitor</option><option value="subwoofer" ${context?.role==='subwoofer'?'selected':''}>Subwoofer</option></select></div></div><div id="active-specs">${formNumber('Maximum peak SPL at 1 metre','peakSPL',110,{u:'dB',min:40,max:180,step:.1,hint:'Single speaker, normalised to 1 m. The calculation subtracts 6 dB to estimate continuous output.'})}</div><div id="passive-specs" hidden><div class="fields2">${formNumber('Continuous RMS power','power',100,{u:'W',min:.1,max:100000,required:false})}${formNumber('Impedance','impedance',8,{u:'Ω',min:.1,max:100,required:false})}</div>${formNumber('Free-field sensitivity, 1 W at 1 m','sensitivity',90,{u:'dB',min:30,max:150,required:false})}</div><p class="hint">Use the same reference basis as the workbook. Manufacturer SPL values measured at other distances, with pairs or different signals need normalisation before entry.</p>`,'custom-speaker-form','Add speaker');
+ formModal('Add custom speaker',`<div class="field"><label for="custom-name">Make & model</label><input id="custom-name" name="name" maxlength="160" required placeholder="e.g. My studio monitor"></div><div class="fields2"><div class="field"><label for="custom-type">Speaker type</label><select id="custom-type" name="type"><option value="active">Active</option><option value="passive">Passive</option></select></div><div class="field"><label for="custom-role">Application</label><select id="custom-role" name="role"><option value="monitor">Studio monitor</option><option value="subwoofer" ${context?.role==='subwoofer'?'selected':''}>Subwoofer</option></select></div></div><div id="active-specs">${formNumber('Maximum peak SPL at 1 metre','peakSPL',110,{u:'dB',min:40,max:180,step:.1,hint:'Single speaker, normalised to 1 m. The calculation subtracts 6 dB to estimate continuous output.'})}</div><div id="passive-specs" hidden><div class="fields2">${formNumber('Continuous RMS power','power',100,{u:'W',min:.1,max:100000,required:false})}${formNumber('Impedance','impedance',8,{u:'Ω',min:.1,max:100,required:false})}</div>${formNumber('Free-field sensitivity, 1 W at 1 m','sensitivity',90,{u:'dB',min:30,max:150,required:false})}</div><p class="hint">Use a single-speaker reference at one metre. Manufacturer SPL values measured at other distances, with pairs or different signals need normalisation before entry.</p>`,'custom-speaker-form','Add speaker');
  $('#custom-name').focus();
 }
 function customAmpDialog(){
@@ -310,38 +338,25 @@ function projectDialog(){
  formModal('Project details',`<div class="field"><label for="project-name">Project name</label><input id="project-name" name="name" maxlength="200" value="${esc(p.name)}" required></div><div class="field"><label for="project-description">Description</label><textarea id="project-description" name="description" maxlength="2000">${esc(p.description)}</textarea></div><div class="fields2"><div class="field"><label for="contact-name">Contact name</label><input id="contact-name" name="contact" maxlength="200" value="${esc(p.roomContact.name)}"></div><div class="field"><label for="contact-email">Email</label><input id="contact-email" name="email" type="email" maxlength="300" value="${esc(p.roomContact.email)}"></div></div><div class="field"><label for="room-address">Location / room ID</label><input id="room-address" name="address" maxlength="500" value="${esc(p.roomContact.address)}"></div>`,'project-form');
 }
 function acousticSettings(){
- formModal('Acoustic analysis settings',`<div class="fields2">${formNumber('Design speed of sound','speed',p.speed,{u:'m/s',min:300,max:380,step:.1})}${formNumber('Commissioning speed','commissioningSpeed',p.commissioningSpeed,{u:'m/s',min:300,max:380,step:.1})}</div>${formNumber('Estimated RT60 at 500 Hz','rt60',p.rt60,{u:'s',min:.01,max:10,step:.001,hint:'Used until a measured 500 Hz average is entered on the commissioning page.'})}${formNumber(`Listener lateral offset (${unit()})`,'listenerX',toDisplay(p.listener.x,p.units),{min:toDisplay(-p.room.width/2,p.units),max:toDisplay(p.room.width/2,p.units),step:.01})}<p class="hint">The workbook uses 343 m/s in its design and acoustic calculations, and 340 m/s in its commissioning delay calculator. The app preserves those defaults.</p>`,'acoustic-settings-form');
+ formModal('Acoustic analysis settings',`<div class="fields2">${formNumber('Design speed of sound','speed',p.speed,{u:'m/s',min:300,max:380,step:.1})}${formNumber('Commissioning speed','commissioningSpeed',p.commissioningSpeed,{u:'m/s',min:300,max:380,step:.1})}</div>${formNumber('Estimated RT60 at 500 Hz','rt60',p.rt60,{u:'s',min:.01,max:10,step:.001,hint:'Used until a measured 500 Hz average is entered on the commissioning page.'})}${formNumber(`Listener lateral offset (${unit()})`,'listenerX',toDisplay(p.listener.x,p.units),{min:toDisplay(-p.room.width/2,p.units),max:toDisplay(p.room.width/2,p.units),step:.01})}<p class="hint">Review the selected propagation assumptions and whether commissioning uses the same sound speed.</p>`,'acoustic-settings-form');
 }
 function extraDialog(){
  const extras=[['LW','Front wide pair'],['LRS','Rear surround pair'],['LTM','Top middle pair'],['BM','Bass management subwoofer pair'],['LFH','Front height pair'],['LRH','Rear height pair'],['LS1','Side surround 1 pair'],['LS2','Side surround 2 pair'],['LRS1','Rear surround 1 pair'],['LRS2','Rear surround 2 pair']].filter(([id])=>!p.speakers.some(g=>g.id===id));
  showModal('Add speaker channels',`<p style="margin-bottom:15px">Add additional groups to the base layout. The configuration label continues to describe the base layout; extra groups appear in the schedule and report.</p>${extras.length?extras.map(([id,label])=>`<button class="catalogue-item" data-add-group="${id}"><span>${label}</span>${icon('plus')}</button>`).join(''):'<p>All available additional channel groups are present.</p>'}`);
 }
-function methodsDialog(){
- showModal('Calculations & source',`<p>Independent web adaptation of your uploaded <strong>${esc(catalogue.sourceFilename)}</strong>. The workbook was inspected directly; equipment values were read from its original binary cached cells.</p><h3>Calculation mapping</h3><div class="table-wrap"><table class="methods-table"><tbody>
- ${[
- ['Coordinates','X from room centre, Y from the front wall, Z from the floor. Speaker pairs mirror across the room’s centre line.'],
- ['Geometry','Euclidean 3D distance; azimuth and elevation from the listener. Auto-placement is a predictable symmetrical starting layout, rather than the workbook’s VBA placement routine.'],
- ['Active speaker SPL','Peak SPL at 1 m − 6 dB − 20 log₁₀(distance in m) + mounting gain. Source: Design Creation!AL16 and related rows.'],
- ['Passive speaker SPL','Sensitivity + sensitivity correction + 10 log₁₀(RMS watts) − 20 log₁₀(distance) + mounting gain. Source: Design Creation!AJ16.'],
- ['Targets','Monitoring level + headroom. Surround / overhead offset is subtracted; LFE adds 10 dB. Source: Design Creation!Y16:Y33.'],
- ['Amplifiers','Workbook effective continuous ratings at 2 / 4 / 8 / 16 Ω. Intermediate impedances use the workbook’s log-log power-law interpolation between adjacent rated points. Both endpoint ratings are required; unrated ranges remain unavailable.'],
- ['Delay alignment','Added delay = latest arrival − channel arrival. Design defaults to 343 m/s; commissioning defaults to 340 m/s. Measured commissioning arrivals replace distance estimates.'],
- ['Room modes','f = (c / 2) × √[(nx / L)² + (ny / W)² + (nz / H)²]. Axial, tangential and oblique modes use relative weights 1, 1/2 and 1/4.'],
- ['Reflections','Image-source mirror for six boundaries. First cancellation = c / (2 × path excess). Quarter-wave boundary estimate = c / (4 × speaker-to-boundary distance).'],
- ['Reverberation','Room-volume reference T = 0.25 × ∛(V / 100). Frequency-dependent lower and upper multipliers copied from Commissioning!BF82:BG88. Measured values average each octave band independently; blanks are excluded.'],
- ['Schroeder frequency','2000 × √(RT60 / volume), matching Acoustic Analysis!BZ9. Uses measured 500 Hz RT60 when available.'],
- ['Comb filtering','Direct sound plus a delayed reflection: 10 log₁₀[1 + a² + 2a cos(2πfτ)].'],
- ].map(([a,b])=>`<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div><h3>Scope of the conversion</h3><p>The web app includes room setup, editable geometry, the equipment catalogue, custom equipment, SPL and amplifier checks, delays, core layout feedback, room modes, first-order reflections, RT60 measurements, the 18-step commissioning checklist, text spectrum import and a printable report.</p><p style="margin-top:12px">Excel VBA, the full feedback rule engine, every advanced configuration-specific rule, statistical confidence intervals, pair-averaged commissioning delay mode and Salford/Bolt contour maps are not reproduced. This app is a planning tool and is not an official Dolby product or a certification assessment.</p><h3>Projects & privacy</h3><p>Projects save in this browser’s local storage. Export JSON for backup or to move between browsers. Import accepts this app’s project format. The original XLSB does not run inside the browser. Equipment values are a snapshot of the supplied workbook, with no live manufacturer updates.</p>`);
-}
+function methodsDialog(){showModal('Methods & improvements',methodsContent(p));}
 
 document.addEventListener('click',e=>{
- const b=e.target.closest('button,[data-mode-key]');if(!b||b.disabled)return;
+ dismissMenus(e);
+ const b=e.target.closest('button,[data-mode-key],[data-listening-point]');if(!b||b.disabled)return;
+ if(b.dataset.roomPanel){ui.roomPanel=b.dataset.roomPanel;tab='room';render();return;}
+ if(b.dataset.equipmentPage){ui.equipmentPage=b.dataset.equipmentPage;render();return;}
  if(workspaceTools.click(e,b)||features.click(e,b))return;
  if(b.hasAttribute('data-close')){modal.close();catalogueContext=null;return;}
  if(b.dataset.tab){tab=b.dataset.tab;render();return;}
  if(b.dataset.view){view=b.dataset.view;render();return;}
  if(b.dataset.units){commit(()=>p.units=b.dataset.units);return;}
- if(b.dataset.inspect){selected=b.dataset.inspect;tab='room';render();$('#interactive-diagram')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+ if(b.dataset.inspect){selectSpeaker(b.dataset.inspect);tab='room';render();$('#interactive-diagram')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
  if(b.dataset.equipment){openCatalogue(b.dataset.equipment);return;}
  if(b.dataset.amplifier){openCatalogue(b.dataset.amplifier,true);return;}
  if(b.dataset.chooseEquipment){const ctx=catalogueContext;if(!ctx)return;commit(()=>{const g=p.speakers.find(g=>g.id===ctx.groupId);g[ctx.amp?'ampId':'modelId']=b.dataset.chooseEquipment;});modal.close();catalogueContext=null;toast('Equipment assigned');return;}
@@ -350,7 +365,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.removeMeasurement!==undefined){commit(()=>p.measurements.splice(+b.dataset.removeMeasurement,1));return;}
  if(b.dataset.removeGroup){commit(()=>p.speakers=p.speakers.filter(g=>g.id!==b.dataset.removeGroup));return;}
  if(b.dataset.preset){
-  try{const next=createRoomPreset(catalogue,b.dataset.preset);commit(()=>p=next);modal.close();tab='room';selected='L';render();toast('Preset loaded · undo is available');}catch(error){toast(error.message,true);}return;
+  try{const next=createRoomPreset(catalogue,b.dataset.preset);commit(()=>p=next);modal.close();tab='room';selected='L';render();toast('Example room loaded · undo is available');}catch(error){toast(error.message,true);}return;
  }
  if(b.dataset.addGroup){
   const id=b.dataset.addGroup;commit(()=>{
@@ -366,6 +381,7 @@ document.addEventListener('click',e=>{
   print:()=>{tab='report';render();requestAnimationFrame(()=>window.print());},
   undo:()=>changeHistory('undo'),redo:()=>changeHistory('redo'),
   feedback:()=>{allFeedback=!allFeedback;render();},
+  shortcuts:()=>showModal('Keyboard & mouse controls','<h3>Project history</h3><p>Undo: Ctrl+Z / Cmd+Z. Redo: Ctrl+Shift+Z / Cmd+Shift+Z, or Ctrl+Y. Text fields keep native draft undo. Project history resets when the page reloads.</p><h3>3D view</h3><p>Drag to orbit; scroll or pinch to zoom; Shift-drag to pan. In Move speakers mode, drag a cabinet or its label on X/Y; Shift-drag changes height. Arrow keys orbit and F fits the view. Escape closes a menu or exits expanded view.</p><h3>Top and side plans</h3><p>Drag to position, or focus a speaker and use the arrow keys. Shift uses a larger step. Linked pairs stay symmetrical; independent subwoofer units move separately.</p><h3>Navigation</h3><p>Use Tab to move through controls. Within a local tab bar, use Left/Right, Home or End. Menus close with Escape or a click outside.</p>'),
   project:projectDialog,settings:openSettings,placement:placementDialog,
   'acoustic-settings':acousticSettings,methods:methodsDialog,extra:extraDialog,
   'custom-speaker':customSpeakerDialog,'custom-amp':customAmpDialog,
@@ -375,6 +391,7 @@ document.addEventListener('click',e=>{
  };
  if(actions[action])actions[action]();
 });
+
 
 function exportProject(){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(p,null,2)],{type:'application/json'}));a.download=`${p.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'room'}-design.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Project exported');
@@ -387,6 +404,7 @@ document.addEventListener('input',e=>{
 });
 
 document.addEventListener('change',e=>{
+ if(e.target.hasAttribute('data-delay-details')){ui.delayDetails=e.target.checked;render();return;}
  if(workspaceTools.change(e)||features.change(e))return;
  const el=e.target;
  if(el.id==='catalogue-type'){filterCatalogue();return;}
@@ -447,7 +465,7 @@ document.addEventListener('submit',e=>{
 
 $('#project-file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
- try{const button=document.querySelector('[data-action="import"]');if(button)button.disabled=true;let incoming;if(/\.(xlsb|xlsx)$/i.test(file.name)){toast('Reading saved workbook values…');incoming=await importExcelWorkbook(file,catalogue);}else{if(file.size>5e6)throw Error('The project file exceeds 5 MB.');incoming=validateProject(JSON.parse(await file.text()));}commit(()=>p=incoming);toast('Project imported');}catch(err){toast(err instanceof SyntaxError?'This file does not contain valid project JSON.':err.message,true);}finally{e.target.value='';const button=document.querySelector('[data-action="import"]');if(button)button.disabled=false;}
+ try{const button=document.querySelector('[data-action="import"]');if(button)button.disabled=true;let incoming;if(/\.(xlsb|xlsx)$/i.test(file.name)){toast('Reading saved design data…');incoming=await importExcelWorkbook(file,catalogue);}else{if(file.size>5e6)throw Error('The project file exceeds 5 MB.');incoming=validateProject(JSON.parse(await file.text()));}commit(()=>p=incoming);toast('Project imported');}catch(err){toast(err instanceof SyntaxError?'This file does not contain valid project JSON.':String(err.message).replace(/workbook/gi,'design file'),true);}finally{e.target.value='';const button=document.querySelector('[data-action="import"]');if(button)button.disabled=false;}
 });
 $('#trace-file').addEventListener('change',async e=>{
  const file=e.target.files[0];if(!file)return;
@@ -468,7 +486,7 @@ document.addEventListener('pointerdown',e=>{
  if(mode==='3d'){if(node.dataset.speaker){selected=node.dataset.speaker;render();}toast('Use the top or side view to move speakers.');return;}
  const point=svg.createSVGPoint();point.x=e.clientX;point.y=e.clientY;const local=point.matrixTransform(svg.getScreenCTM().inverse());
  const isListener=node.hasAttribute('data-listener'),selectedBefore=selected;
- if(!isListener)selected=node.dataset.speaker;
+ if(!isListener)selectSpeaker(node.dataset.speaker);
  drag={pointerId:e.pointerId,mode,isListener,id:node.dataset.speaker,selectedBefore,svg,node,start:{x:local.x,y:local.y},original:clone(p),moved:false};
  svg.setPointerCapture(e.pointerId);e.preventDefault();
 });
@@ -498,10 +516,11 @@ document.addEventListener('pointerup',e=>{
 document.addEventListener('pointercancel',()=>{if(drag){p=drag.original;selected=drag.selectedBefore;drag=null;render();}});
 document.addEventListener('keydown',e=>{
  const shortcut=historyShortcut(e);if(shortcut&&!nativeUndoTarget(e.target)&&!modal.open){e.preventDefault();changeHistory(shortcut);return;}
+ if(interfaceKey(e))return;
  workspaceTools.key(e);features.key(e);
  const node=e.target.closest('[data-speaker],[data-listener]');
  if(!node||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter',' '].includes(e.key))return;
- if(node.dataset.speaker)selected=node.dataset.speaker;
+ if(node.dataset.speaker)selectSpeaker(node.dataset.speaker);
  e.preventDefault();
  if(['Enter',' '].includes(e.key)){render();return;}
  const mode=node.closest('svg').dataset.diagram;if(mode==='3d')return;
@@ -520,3 +539,5 @@ document.addEventListener('keydown',e=>{
  });
  document.querySelector(isListener?'#interactive-diagram [data-listener]':`#interactive-diagram [data-speaker="${selected}"]`)?.focus();
 });
+
+document.addEventListener('toggle',e=>rememberDisclosure(e,ui),true);

@@ -8,15 +8,15 @@ import {RoomScene3D,defaultCamera,fitCamera} from '../dist/scene3d.js';
 import {speakerGuidance,speakerGuidanceNote,guidanceProfile} from '../dist/dolby-guidance.js';
 const read=n=>JSON.parse(readFileSync(new URL(n,import.meta.url))),cat=read('../dist/data/catalogue.json'),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,`${a} != ${b}`),project=()=>defaultProject(cat);
 configureWorkbookGeometry(read('../dist/data/workbook-geometry.json'));
-test('all 17 presets validate, have unique identities and contain their expected channels inside the room',()=>{
- assert.equal(ROOM_PRESETS.length,17);assert.equal(new Set(ROOM_PRESETS.map(d=>d.id)).size,17);
+test('all 18 example rooms validate, have unique identities and contain their expected channels inside the room',()=>{
+ assert.equal(ROOM_PRESETS.length,18);assert.equal(new Set(ROOM_PRESETS.map(d=>d.id)).size,18);
  for(const d of ROOM_PRESETS){const p=createRoomPreset(cat,d.id);validateProject(p);const expected=p.layout.split('.').map(Number).reduce((a,b)=>a+b,0),speakers=expandSpeakers(p);assert.equal(speakers.filter(s=>s.groupId!=='BM').length,expected,d.id);assert.equal(new Set(speakers.map(s=>s.id)).size,speakers.length);
   for(const s of speakers)assert.ok(Math.abs(s.x)<=p.room.width/2&&s.y>=0&&s.y<=p.room.length&&s.z>=0&&s.z<=p.room.height,`${d.id} ${s.id}`);
   if(d.room){assert.ok(speakers.every(s=>s.modelId===null));assert.equal(p.advanced.dolbyProfile,'home');assert.equal(p.advanced.placementMethod,'circle');}
  }
 });
-test('stereo presets have exactly 2.0 or 2.1 channels without overheads or old project measurements',()=>{
- const a=createRoomPreset(cat,'stereo'),b=createRoomPreset(cat,'stereo-sub');assert.deepEqual(expandSpeakers(a).map(s=>s.id),['L','R']);assert.deepEqual(expandSpeakers(b).map(s=>s.id),['L','R','LFE']);assert.deepEqual(a.measurements,[]);assert.deepEqual(b.measuredDelays,{});a.room.width=7;assert.notEqual(createRoomPreset(cat,'stereo').room.width,7);assert.throws(()=>createRoomPreset(cat,'missing'));
+test('stereo examples have exactly 2.0, 2.1 or 2.2 channels without overheads or old measurements',()=>{
+ const a=createRoomPreset(cat,'stereo'),b=createRoomPreset(cat,'stereo-sub'),c=createRoomPreset(cat,'stereo-dual-sub');assert.deepEqual(expandSpeakers(a).map(s=>s.id),['L','R']);assert.deepEqual(expandSpeakers(b).map(s=>s.id),['L','R','LFE']);assert.deepEqual(expandSpeakers(c).map(s=>s.id),['L','R','LFE1','LFE2']);assert.equal(c.cluster,false);assert.equal(c.layout,'2.2');const subs=expandSpeakers(c).filter(s=>s.groupId==='LFE');near(subs[0].x,-subs[1].x);assert.deepEqual(a.measurements,[]);assert.deepEqual(b.measuredDelays,{});assert.deepEqual(validateProject(clone(c)),c);a.room.width=7;assert.notEqual(createRoomPreset(cat,'stereo').room.width,7);assert.throws(()=>createRoomPreset(cat,'missing'));
 });
 test('dual-sub Atmos preset has four overheads and separate mirrored subwoofers',()=>{const p=createRoomPreset(cat,'atmos-724'),s=expandSpeakers(p),subs=s.filter(s=>s.groupId==='LFE');assert.equal(s.length,13);assert.equal(s.filter(s=>/^LT/.test(s.groupId)).length,4);assert.equal(subs.length,2);near(subs[0].x,-subs[1].x);assert.equal(p.cluster,false);});
 test('all linked pairs relabel continuously on room-centre crossings and retain side at exactly zero',()=>{
@@ -47,7 +47,7 @@ test('wide notes expose current Dolby source discrepancy instead of inventing on
 test('overhead notes distinguish projected plane elevations from true 3D elevation and horizontal azimuth',()=>{
  const p=project(),s={id:'Ltf',groupId:'LTF',x:-1.2,y:p.listener.y-1.2,z:p.listener.z+1.2},g=geometry(s,p),v=speakerGuidance(s,p);near(g.elevation,35.264389682754654);near(g.longitudinal,45);near(g.lateral,45);assert.equal(v.range,null);assert.match(v.reference,/no fixed azimuth/);assert.match(v.notes.join(' '),/30–55/);assert.match(v.notes.join(' '),/45–55/);
 });
-test('subwoofers get placement advice rather than an invented Dolby azimuth range',()=>{const p=hobartDemoProject(cat),s=expandSpeakers(p).find(s=>s.id==='LFE2'),v=speakerGuidance(s,p);assert.equal(v.range,null);assert.match(v.reference,/No fixed/);assert.match(speakerGuidanceNote(s,p),/Dolby source guidance/);});
+test('subwoofers get placement advice rather than an invented Dolby azimuth range',()=>{const p=hobartDemoProject(cat),s=expandSpeakers(p).find(s=>s.id==='LFE'),v=speakerGuidance(s,p);assert.equal(v.range,null);assert.match(v.reference,/No fixed/);assert.match(speakerGuidanceNote(s,p),/Dolby source guidance/);});
 test('reference profile persists through project validation and rejects unknown values',()=>{const p=project();p.advanced.dolbyProfile='home';assert.equal(guidanceProfile(validateProject(clone(p))),'home');p.advanced.dolbyProfile='invented';assert.throws(()=>validateProject(p),/Dolby reference/);});
 test('home top-middle notes distinguish two-overhead and six-overhead side-view ranges',()=>{for(const [id,range]of [['atmos-712','65–100'],['atmos-716','70–110']]){const p=createRoomPreset(cat,id),s=expandSpeakers(p).find(s=>s.id==='Ltm'),v=speakerGuidance(s,p);assert.equal(v.range,null);assert.match(v.notes.join(' '),new RegExp(range));assert.match(v.source,/overhead-speaker-placement/);}});
 test('professional rear-array guidance distinguishes two and three speakers per side',()=>{const p=project();p.speakers.push({id:'LRS2',labels:['Lrs2','Rrs2'],enabled:true,x:-1,y:5,z:1.2});let s=expandSpeakers(p).find(s=>s.id==='Lrs2');assert.deepEqual(speakerGuidance(s,p).range,[135,160]);p.speakers.push({id:'LRS1',labels:['Lrs1','Rrs1'],enabled:true,x:-1,y:4.5,z:1.2});s=expandSpeakers(p).find(s=>s.id==='Lrs2');assert.deepEqual(speakerGuidance(s,p).range,[150,160]);assert.deepEqual(speakerGuidance(expandSpeakers(p).find(s=>s.id==='Lrs1'),p).range,[135,145]);});

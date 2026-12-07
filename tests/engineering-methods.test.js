@@ -92,7 +92,7 @@ test('Hobart music studio is a named demo; generic projects and custom titles ar
  p.name='My custom room';model.validateProject(p);assert.equal(p.name,'My custom room');
 });
 test('method notes distinguish improvements, conversion fixes and remaining limitations',()=>{
- const p=project(),html=methodsContent(p),report=methodReport(p);assert.ok(METHOD_CHANGES.some(c=>c.kind==='App fix'));assert.ok(METHOD_CHANGES.some(c=>c.kind==='Limit retained'));assert.match(html,/not every Excel formula/);assert.match(html,/independent/);assert.match(report,/Student t/);assert.match(report,/no automatic exclusion/);
+ const p=project(),html=methodsContent(p),report=methodReport(p);assert.ok(METHOD_CHANGES.some(c=>c.kind==='App fix'));assert.ok(METHOD_CHANGES.some(c=>c.kind==='Limit retained'));assert.doesNotMatch(html.replace(/<[^>]*>/g,''),/workbook|XLSB|XLSX|Excel/i);assert.match(html,/independent/);assert.match(html,/Use Dolby reference/);assert.doesNotMatch(html,/Use workbook reference/);assert.match(html,/not a full external-tool emulator/);assert.match(report,/Student t/);assert.match(report,/no automatic exclusion/);
 });
 test('normalized SPL-derived power aligns distance and crest references without early rounding',()=>{
  const raw={name:'Reference monitor',role:'monitor',type:'passive',spl:110,basis:'peak',crest:12,distance:2,space:'free',sensitivity:90,impedance:8,sensitivityReference:'watt',method:'spl',correctedSPLPower:true,precision:'full'};
