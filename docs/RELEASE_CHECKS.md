@@ -1,33 +1,35 @@
-# Version 4.0.0 release checks
+# Version 4.1.0 release checks
 
 8 December 2026.
 
-## Scope
+## Changes
 
-- A grid editor for connected wall vertices and wall dragging, exact coordinates, wall length/bearing, midpoint insertion, vertex deletion, wall names, a configurable front direction and a symmetry axis.
-- Convex and concave floor plans with a level floor, vertical walls and a single planar ceiling tilted independently along both plan axes. Area, volume, bounds, local height, elevations and 3D geometry share one model.
-- Freestanding, wall-attached and ideal rigid-baffle flush mounting per channel. Attached channels follow stable surfaces; wall splitting preserves their physical position. Removing an attached wall requires detaching its channel first.
-- A background-worker 3D tetrahedral consistent-mass finite-element mode solver. It reports actual frequency coverage, mesh statistics and residuals; has cancellation and a finer-mesh comparison; and keeps large field caches out of saved projects and Undo states.
-- Numerical pressure volumes/slices, source and receiver coupling, tones, listening-area response, cached A/B bass response, polygonal layout comparisons and geometry-aware reports. Rectangular analytical modes and existing workflows remain available.
-- Finite-surface first reflections with concave-path visibility checks and the true sloped ceiling. A flush source omits only its own wall reflection. Rectangular ratio and boundary-comparison heuristics are not substituted for irregular-room calculations.
-- Updated public README, user guide and calculation reference, including static in-app help. GitHub Pages remains a buildless static deployment with local assets and workers.
+- A ceiling editor for flat/sloped planes, gable roofs, and pitched roofs with independent hip ends. Eaves/ridge height, either ridge direction, lateral offset and exact hip setbacks are editable. Ridge endpoints support dragging and keyboard movement. Plan shading, side/front elevations and 3D use the same roof geometry.
+- Roof joins constrain the tetrahedral mesh before refinement. Volume and ceiling area integrate actual planar patches; wall profiles include ridge/hip intersections. First reflections, source/listener bounds, attachments, pressure display and listening-area analysis follow the true ceiling.
+- Numerical calculations have no fixed node/element cap or wall-clock timeout. Positive mesh spacing, mode counts and frequency requests can exceed the old defaults. Work stages, percentage, mesh counts, basis/linear iterations, residuals and elapsed time remain visible across workspaces. Cancel terminates the worker and keeps earlier valid results.
+- Changing a paired channel's mounting condition prompts for its partner. Applying, declining, reverse R-to-L changes, freestanding detachment and per-channel Undo are supported. Each partner retains its own mounting position/height; existing mounting surfaces are respected.
+- Published `/dist/guide.html`, `/dist/calculations.html` and `/dist/` paths have compatibility redirects to the canonical Pages files. Queries and section anchors are preserved. Public help links and recursive static dependency checks cover both path depths.
 
-## Automated and independent checks
+## Validation
 
-- 167 automated tests cover existing functionality and the new geometry, attachments, project round-trip, A/B capture and Undo, mesh generation, numerical modes, interpolation, clipping and source/receiver response.
-- A rectangular case, a ceiling sloped in both axes, and a concave L-shaped room with a sloped ceiling agree with an independently assembled NumPy/SciPy consistent-mass finite-element system and ARPACK eigenpairs. The retained fixture includes the first twelve frequencies and pressure probes for each case.
-- Rectangular low-mode comparisons and mesh refinement check the physical discretisation separately from eigenpair residuals. Translation/rotation and expected stiffness/mass scaling are tested, as are the constant zero mode, modal orthogonality and source/receiver reciprocity.
-- Syntax, JSON, generated help, documentation links/anchors, portable static dependencies and whitespace checks pass. The distribution is checked again after a clean extraction.
+- All 185 automated tests pass, including the earlier regression suite, mounting prompts/data changes, long-running worker lifecycle, cancellation, geometry/roof integration, FE mesh continuity, pressure/response calculations and published help routes.
+- Five independent NumPy/SciPy assemblies and ARPACK eigenvalue checks cover a rectangle, a two-axis slope, a concave sloped room, a gable roof and a hip roof. First twelve frequencies and retained pressure probes match on each mesh. These verify the implementation; mesh refinement and measurements still determine practical accuracy.
+- Analytic gable/hip/pyramid volumes, roof surface area, watertight tetrahedral boundaries, roof-crease conformity, clipping to concave plans, physical reflection bounce points, wall attachments, JSON, A/B and Undo are tested.
+- Syntax, JSON, generated help/anchors, portable assets/workers, recursive HTML dependencies and whitespace checks pass. The complete distribution is verified again after a clean extraction.
 
-## Browser checks
+## Browser verification
 
-- Six-vertex grid drawing and closure; exact wall-length entry; connected vertex dragging; Ctrl+Z and redo; independent two-axis ceiling entry; 3D rendering and constrained automatic placement.
-- Per-channel flush mounting and valid reflection-path menus/tables, with the mounting wall omitted and other paths retained.
-- Completed numerical worker calculations, pressure-field selection, source/listener readouts, a finer-mesh comparison, and numerical listening-area maps and response charts.
-- Capturing A/B designs, changing a source position, numerical bass comparison, polygon layout overlay and a report that identifies numerical geometry instead of inventing rectangular axial frequencies.
+- Accepted/declined paired mounting, reverse freestanding prompt and Undo.
+- A complex run with 32,020 nodes, 175,104 elements, 200 requested modes and an 800 Hz request progressed past the former limits; switching to Design retained live progress and Cancel stopped it immediately.
+- Restarted a smaller solve and retained all 24 mode fields after cancelling a recalculation.
+- Gable preset, exact 2.5 m eaves / 3.8 m ridge entry, independent end shapes, numeric hip setback, ridge offset, keyboard and pointer ridge movement, both ridge directions, elevations and 3D.
+- Completed a concave hipped-room solve: 1,600 nodes, 7,518 tetrahedra, 24 modes through 157.01 Hz. Pressure fields and source/listener readouts were available.
+- The public canonical guide and calculation reference work. The old `/dist/guide.html` URL reproduced a 404 on the previous public version. New redirects were verified in the preview, including query/section preservation and navigation between help pages.
 
-## Interpretation limits
+## Limits
 
-Same-mesh numerical agreement is an implementation check, not measured-room validation. Mesh convergence and measurements remain necessary. The current model uses rigid boundaries and an explicitly assumed uniform modal decay for response synthesis; it does not calculate treatment losses, construction, resonator effects, diffraction or full speaker directivity. Ridges, multiple ceiling planes, internal obstacles and coupled rooms are outside this geometry scope. Physical mobile-device operation and calibrated audio playback are not validated.
+The roof model has one straight ridge aligned to either plan axis, one eaves level, and optional hip ends, clipped to a simple floor polygon. Multiple intersecting ridges/valleys, holes, columns and connected spaces are not modelled. Ceiling dimensions describe the inner acoustic boundary.
 
-The archive can update an existing GitHub Pages repository. Updating the external public repository uses its normal commit/push workflow.
+The acoustic model uses rigid boundaries and an explicitly assumed uniform modal decay for response synthesis. Treatment, construction losses, resonators, diffraction, full loudspeaker directivity, calibrated audio and physical mobile-device operation are not validated. Browser memory and array indexing capacity still apply to large calculations. Numerical convergence errors are reported separately from cancellation. Exhausting the available discrete basis reports the last resolved frequency rather than claiming the entire requested band.
+
+The complete archive can update the public GitHub Pages repository through its normal commit/push workflow. The hosted private preview is deployed separately; its publication does not update the external public repository.

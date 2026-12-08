@@ -3,8 +3,9 @@ import {uiIcon} from './interface.js';
 import {acousticProject,roomModes,expandSpeakers} from './model.js';
 import {RoomScene3D,defaultCamera} from './scene3d.js';
 import {modePressure,modeSamples,drawModeField,modePitch,ModeTone} from './mode-field.js';
+import {needsNumericalModes} from './room-geometry.js';
 export function mountModeExplorer(root,project){
- const p=acousticProject(project),modes=roomModes(project,400),sources=expandSpeakers(p),tone=new ModeTone();let sourceID=sources.find(s=>s.id===project.acousticSpeaker)?.id||sources[0]?.id,index=0,kind='volume',slice=.5,samples=[],alive=true;
+ const p=acousticProject(project),modes=roomModes(project,needsNumericalModes(p.room)?Infinity:400),sources=expandSpeakers(p),tone=new ModeTone();let sourceID=sources.find(s=>s.id===project.acousticSpeaker)?.id||sources[0]?.id,index=0,kind='volume',slice=.5,samples=[],alive=true;
  if(!modes.length){root.innerHTML='<div class="panel-pad"><h2>3D room-mode explorer</h2><p>No current modes for this geometry. Use Calculate modes to generate a numerical solution.</p></div>';return {destroy(){}};}
  root.innerHTML=`<div class="panel-header"><div><h2>3D room-mode explorer</h2><p class="hint">Select a mode, inspect the pressure pattern or play its frequency.</p></div></div>
  <div class="mode-controls"><div class="mode-selector-row"><button data-mode-step="-1" class="icon-btn" aria-label="Previous room mode" title="Previous mode">${uiIcon('back')}</button><label class="field"><span class="sr-only">Selected room mode</span><select class="input" data-mode-choice aria-label="Selected room mode">${modes.map((m,i)=>`<option value="${i}">${m.f.toFixed(2)} Hz · ${m.type==='numerical'?`Mode ${i+1}`:`${m.type} · (${m.x}, ${m.y}, ${m.z})`}</option>`).join('')}</select></label><button data-mode-step="1" class="icon-btn" aria-label="Next room mode" title="Next mode">${uiIcon('forward')}</button></div>

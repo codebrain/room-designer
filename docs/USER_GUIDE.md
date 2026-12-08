@@ -76,7 +76,7 @@ Open **Design → Floor plan & ceiling**. The grid editor works with a single cl
 
 Invalid crossings or ceiling clearances are highlighted and rejected, so calculations keep using a valid saved room. Wall names and IDs persist as the outline is edited. Splitting a wall transfers attached channels to the matching segment without moving them. Detach a mounted channel before removing its wall.
 
-Open the **Ceiling** tab for one plane tilted along two independent axes:
+Open the **Ceiling** tab and choose a flat/sloped plane or a pitched roof. For a plane tilted along two independent axes:
 
 | Control | Meaning |
 | --- | --- |
@@ -88,7 +88,11 @@ Use both rises together for a ceiling tilted in both planes. The height range, v
 
 In **Plan → Front direction & symmetry**, set the front rotation and symmetry origin when the monitoring direction differs from the drawing axes. Signed azimuth and linked pairs follow that reference. Coordinate axes remain fixed. Existing independent and mounted channels retain their positions.
 
-The supported shape has vertical walls, a level floor and one planar ceiling. Gables/ridges, multiple ceiling planes, holes, columns and connected rooms require a later geometry model. The acoustic enclosure override is disabled when applying a custom plan, so its analyses use this physical geometry.
+For a pitched ceiling, choose **Gable roof** or **Hip roof**, then set **Ridge direction**, **Eaves height**, **Ridge height** and **Ridge offset from centre**. Each end can independently be a gable wall or a hip slope. A hip setback is the horizontal distance from that end to its ridge endpoint. Drag the amber ridge endpoints on the plan, or focus one and use arrow keys; Shift moves a larger step. Both ends share one straight ridge. The side/front elevations and **View in 3D** show the actual inner ceiling.
+
+The roof is defined over the floor plan’s bounding rectangle and clipped to the actual polygon. This supports concave outlines beneath one ridge; it does not generate additional valleys for an L-shaped extension. Heights describe the inside ceiling, not the outside roof covering. The solver mesh conforms to the ridge and hip joins.
+
+The supported shape has vertical walls and a level floor. Multiple intersecting ridges/valleys, holes, columns and connected rooms require a later geometry model. The acoustic enclosure override is disabled when applying a custom plan, so its analyses use this physical geometry.
 
 ### Layouts and automatic placement
 
@@ -140,6 +144,8 @@ Open **Dolby guidance** and choose **Professional mix room** or **Home playback*
 ### Wall attachment and flush mounting
 
 Select a channel and expand **Mounting & wall attachment**. Choose **Freestanding**, **Wall attached** or **Flush mounted in rigid baffle**. Set its wall, distance along that wall and acoustic-centre height; wall-attached speakers also have a stand-off.
+
+Changing the mounting type of an L/R, surround or height pair prompts you to apply the same type to its partner. Choose **Only L** (or the selected channel name) to keep the change to one speaker, or **Apply to R** to match its partner. The partner uses its own height and along-wall position; its current wall is retained if already attached, otherwise the nearest wall is used. Making it freestanding detaches it without moving it. Each channel change can be undone. Numbered subwoofer units and unpaired channels do not trigger this prompt.
 
 Each attached channel moves independently and follows its surface when the wall moves. If a wall shortens or its ceiling lowers, its mounting coordinate is constrained to the available surface. A flush source lies in the wall plane and faces into the room. The model omits that source's own baffle-wall first reflection, while retaining other valid reflections and room modes.
 
@@ -204,9 +210,9 @@ Readouts between samples follow the plotted interpolation in log frequency. Valu
 
 Open **Analyse → Room modes** to inspect a single standing-wave pattern in 3D.
 
-For an irregular floor plan or a sloped ceiling, first choose **Calculate modes**. The browser builds a 3D tetrahedral mesh and solves the rigid-room modes in a background worker. **Cancel** stops it. Rectangular rooms retain their analytical calculation; the numerical solver is available as an optional cross-check.
+For an irregular floor plan or a sloped ceiling, first choose **Calculate modes**. The browser builds a 3D tetrahedral mesh and solves the rigid-room modes in a background worker. The progress bar shows the current stage, completed work, mesh node/element counts, basis or linear iterations, residuals and elapsed time. It remains visible when you change workspaces. **Cancel calculation** stops the worker immediately; previous valid results stay available. The percentage tracks completed solver work, not an estimate of time remaining. Rectangular rooms retain their analytical calculation; the numerical solver is available as an optional cross-check.
 
-Expand **Solver settings & accuracy** to set mesh spacing, maximum mode count and upper frequency. The calculation stops at the requested frequency or retained-mode budget. Always read the calculated coverage; requesting 200 Hz does not guarantee that the chosen mode count reaches it.
+Expand **Solver settings & accuracy** to set mesh spacing, maximum mode count and upper frequency. There is no fixed mesh-size cap or time limit, and finer spacing, higher mode counts and higher frequency requests are allowed. Large jobs can require substantial time and memory; the available browser memory still applies. You choose when to cancel. The displayed result retains up to the requested mode count and reports convergence and frequency coverage. Always read the calculated coverage; requesting 200 Hz does not guarantee that the chosen mode count reaches it.
 
 Use **Compare a finer mesh** before relying on frequencies or pressure patterns. Smaller elements improve spatial resolution but require more memory and time. The comparison reports changes in the lowest ordered frequencies; closely spaced modes can mix. A small eigenpair residual proves convergence of the discretised equations, not accuracy of the real-room prediction. The longest-element wavelength ratio is a resolution clue, not an accuracy certificate.
 
@@ -388,6 +394,7 @@ History is held for the current page session and resets on reload. A new edit cl
 | A tone is silent | Check the selected audio output and system mute. Start playback with the Play button. Low frequencies may be inaudible on your speakers; keep output levels conservative. |
 | Undo is disabled after reopening | Page reload clears session history. Restore a saved A/B snapshot or import a JSON backup. |
 | Work is missing on another device or host | Autosave is local to the browser and site address. Import your exported JSON. |
+| A published help link with `/dist/` returns a missing page | The Pages workflow publishes help beside the app: use `guide.html` or `calculations.html` at the site root. The current distribution also includes compatibility redirects for the older `/dist/` paths. |
 | A local copy is blank or cannot load data | Serve the app over HTTP. Opening the HTML directly with `file://` is not supported reliably. |
 
 For the assumptions currently applied to your project, open **Help and settings → Methods & improvements**, or read the [calculation reference](CALCULATIONS.md). Use **Engineering methods** as the starting profile for a new design. The selected calculation settings are recorded in the report and exports.

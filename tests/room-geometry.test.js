@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {outline,enableOutline,signedArea,roomMetrics,roomBounds,ceilingHeight,geometryErrors,assertRoomGeometry,pointInRoom,closestRoomPoint,triangulateFloor,floorGridSegments,segmentInsideRoom,insertWallVertex,deleteWallVertex,setWallLengthAngle,surfaceReflections,mirrorPosition} from '../dist/room-geometry.js';
 import {hobartDemoProject,validateProject,clone,geometry,expandSpeakers,positionSpeaker,relayout,analyze} from '../dist/model.js';
-import {applyRoomGeometry,setSpeakerMount,updateMountPositions} from '../dist/speaker-mounts.js';
+import {applyRoomGeometry,setSpeakerMount,updateMountPositions,pairedMountChange} from '../dist/speaker-mounts.js';
 import {captureComparison,restoreComparison} from '../dist/comparison.js';
 import {ProjectHistory} from '../dist/project-history.js';
-import {createGeometryEditor} from '../dist/geometry-editor.js';
+import {createGeometryEditor,changeMount} from '../dist/geometry-editor.js';
 const catalogue=JSON.parse(readFileSync(new URL('../dist/data/catalogue.json',import.meta.url)));
 const near=(a,b,tol=1e-8)=>assert.ok(Math.abs(a-b)<tol,`${a} differs from ${b}`);
 const box=()=>({length:5,width:4,height:2.6});
@@ -60,4 +60,20 @@ test('splitting a mounted wall transfers second-half attachments without moving 
 test('sloped/irregular geometry and mounts survive project validation, A/B capture and Undo',()=>{
  const p=hobartDemoProject(catalogue),before=clone(p),history=new ProjectHistory();applyRoomGeometry(p,{...lShape(),ceiling:{riseX:.2,riseY:.7}});relayout(p);setSpeakerMount(p,p.speakers.find(g=>g.id==='LR'),'L',{type:'flush',wallId:'wall0',offset:1,z:1.2,standOff:0});history.record({project:before},{project:p});validateProject(JSON.parse(JSON.stringify(p)));p.compareAB.A=captureComparison(p,'Sloped room');const restored=validateProject(restoreComparison(p,'A'));assert.deepEqual(restored.room,p.room);assert.deepEqual(restored.speakers,p.speakers);assert.deepEqual(history.undo({project:p}).project.room,before.room);near(analyze(p,catalogue).volume,roomMetrics(p.room).volume);
  const invalid=clone(p);invalid.room.width=10;assert.throws(()=>validateProject(invalid),/extents/);
+});
+test('paired mounting offers the corresponding independent channel using its own wall position and height',()=>{
+ const p=hobartDemoProject(catalogue),g=p.speakers.find(g=>g.id==='LR'),r=expandSpeakers(p).find(s=>s.id==='R');
+ changeMount(p,g,'L','type','flush');const proposal=pairedMountChange(p,g,'L');assert.equal(proposal.targetId,'R');assert.equal(proposal.type,'flush');assert.equal(proposal.mount.wallId,'wall-front');near(proposal.mount.z,r.z);near(proposal.mount.offset,r.x+p.room.width/2);
+ // Declining the offer is a no-op on the partner.
+ near(g.independentPositions.R.x,r.x);near(g.independentPositions.R.y,r.y);assert.equal(g.mounts.R,undefined);
+ setSpeakerMount(p,g,proposal.targetId,proposal.mount);const mounted=expandSpeakers(p).find(s=>s.id==='R');near(mounted.x,r.x);near(mounted.y,0);assert.equal(pairedMountChange(p,g,'L'),null);validateProject(p);
+ changeMount(p,g,'R','type','free');const reverse=pairedMountChange(p,g,'R');assert.equal(reverse.targetId,'L');assert.equal(reverse.type,'free');const before=clone(g.independentPositions.L);setSpeakerMount(p,g,'L',reverse.mount);assert.deepEqual(g.independentPositions.L,before);assert.equal(g.mounts.L,undefined);validateProject(p);
+});
+test('paired surround attachments use their respective side walls and exclude unpaired channels and sub units',()=>{
+ const p=hobartDemoProject(catalogue),g=p.speakers.find(g=>g.id==='LS');changeMount(p,g,'Ls','type','wall');const next=pairedMountChange(p,g,'Ls');assert.equal(next.targetId,'Rs');assert.notEqual(next.mount.wallId,g.mounts.Ls.wallId);setSpeakerMount(p,g,next.targetId,next.mount);assert.equal(g.mounts.Rs.type,'wall');
+ assert.equal(pairedMountChange(p,{id:'LFE',labels:['LFE1','LFE2']},'LFE1'),null);assert.equal(pairedMountChange(p,{id:'BM',labels:['BM1','BM2']},'BM1'),null);assert.equal(pairedMountChange(p,p.speakers.find(g=>g.id==='C'),'C'),null);
+});
+test('paired mounting changes retain individual Undo states and survive JSON round-trip',()=>{
+ const p=hobartDemoProject(catalogue),history=new ProjectHistory(),g=p.speakers.find(g=>g.id==='LR'),before=clone(p);changeMount(p,g,'L','type','flush');history.record({project:before},{project:p});const single=clone(p),next=pairedMountChange(p,g,'L');setSpeakerMount(p,g,next.targetId,next.mount);history.record({project:single},{project:p});const restored=validateProject(JSON.parse(JSON.stringify(p)));assert.equal(restored.speakers.find(g=>g.id==='LR').mounts.R.type,'flush');
+ const undo=history.undo({project:p});assert.equal(undo.project.speakers.find(g=>g.id==='LR').mounts.L.type,'flush');assert.equal(undo.project.speakers.find(g=>g.id==='LR').mounts.R,undefined);assert.deepEqual(history.undo(undo).project.speakers,before.speakers);
 });

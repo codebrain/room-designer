@@ -6,12 +6,13 @@ import {buildFEMMesh,assembleFEM,multiply,locateInMesh,interpolatedValue} from '
 import {storeNumericalResult,numericalResult,numericalKey,numericalPressure} from '../dist/numerical-results.js';
 import {roomMetrics,pointInRoom,enableOutline} from '../dist/room-geometry.js';
 import {modeSamples} from '../dist/mode-field.js';
-import {hobartDemoProject,relayout,roomModes,clone} from '../dist/model.js';
+import {hobartDemoProject,relayout,roomModes,clone,validateProject} from '../dist/model.js';
 import {analyzeListeningArea,modalResponses} from '../dist/listening-area.js';
 const reference=JSON.parse(readFileSync(new URL('./fixtures/fem-reference.json',import.meta.url))),catalogue=JSON.parse(readFileSync(new URL('../dist/data/catalogue.json',import.meta.url)));
 const near=(a,b,tol=1e-7)=>assert.ok(Math.abs(a-b)<tol,`${a} differs from ${b}`),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),results=new Map();
 for(const fixture of reference.cases)test(`3D ${fixture.id} frequencies and mass-normalised pressures match independent SciPy assembly`,()=>{
- const r=solveRoomModes(fixture.room,{...fixture.settings,speed:reference.speed});results.set(fixture.id,r);assert.ok(r.modes.length>=12);assert.ok(r.modes.every(m=>m.f>0&&m.residual<1e-5));
+ const progress=[],r=solveRoomModes(fixture.room,{...fixture.settings,speed:reference.speed,onProgress:p=>progress.push(p)});results.set(fixture.id,r);assert.ok(r.modes.length>=12);assert.ok(r.modes.every(m=>m.f>0&&m.residual<1e-5));
+ assert.deepEqual([...new Set(progress.map(p=>p.stage))],['Meshing','Assembling 3D elements','Preparing linear solver','Solving rigid-room modes','Resolving mode frequencies','Checking mode shapes & residuals','Complete']);assert.ok(progress.every((p,i)=>p.fraction>=0&&p.fraction<=1&&(!i||p.fraction>=progress[i-1].fraction)));assert.equal(progress.at(-1).fraction,1);assert.equal(progress.at(-1).elements,r.statistics.elements);
  fixture.frequencies.forEach((f,i)=>near(r.modes[i].f,f,2e-5));near(r.statistics.volume,fixture.volume,1e-7);assert.equal(r.statistics.nodes,fixture.nodes);assert.equal(r.statistics.elements,fixture.elements);
  for(const probe of fixture.probes)probe.magnitudes.forEach((value,i)=>near(Math.abs(r.modes[i].values[probe.node]),value,2e-5));
  const matrix=assembleFEM(r.mesh);for(let i=0;i<3;i++){const Mv=multiply(matrix,matrix.mass,r.modes[i].values);near(dot(r.modes[i].values,Mv),1,1e-7);near(dot(r.constant,Mv),0,1e-7);for(let j=0;j<i;j++)near(dot(r.modes[j].values,Mv),0,1e-7);}
@@ -47,6 +48,21 @@ test('numerical mode fields drive finite listening-area response with explicit t
  const modes=[{f:0,type:'numerical',mesh:r.mesh,values:r.constant},...r.modes],source={x:-1,y:1,z:1.2},receiver={x:-1,y:2.4,z:1.2},options={room:p.room,c:343,modes,frequencies:[30,50,80],decay:.3},one=modalResponses({...options,sources:[source],points:[receiver]}),two=modalResponses({...options,sources:[receiver],points:[source]});one[0].forEach((v,i)=>near(v.spl,two[0][i].spl,1e-9));
  p.room.ceiling.riseX+=.1;assert.throws(()=>analyzeListeningArea(p),/Calculate the numerical/);
 });
-test('symmetric projected eigensolver preserves repeated eigenvalues and browser budgets reject oversized meshes',()=>{
- assert.deepEqual(symmetricEigen([[2,0,0],[0,2,0],[0,0,1]]).map(v=>v.value),[2,2,1]);assert.throws(()=>buildFEMMesh({length:100,width:100,height:100},.15),/too large|budget/);assert.throws(()=>solveRoomModes({length:3,width:2,height:2.5},{meshSize:.7,maxModes:8,cancelled:()=>true}),/cancelled/);
+test('symmetric projected eigensolver preserves repeated eigenvalues and cancellation interrupts a solve',()=>{
+ assert.deepEqual(symmetricEigen([[2,0,0],[0,2,0],[0,0,1]]).map(v=>v.value),[2,2,1]);assert.throws(()=>solveRoomModes({length:3,width:2,height:2.5},{meshSize:.7,maxModes:8,cancelled:()=>true}),/cancelled/);
+});
+test('meshes beyond the former budget and finer than 0.15 m are permitted',()=>{
+ const mesh=buildFEMMesh({length:5,width:4,height:2.6},.2);assert.ok(mesh.nodes.length/3>18000||mesh.tetra.length/4>95000);near(assembleFEM(mesh).volume,52,1e-7);
+ const small=buildFEMMesh({length:.5,width:.5,height:.5},.1);assert.ok(small.nodes.length>0);near(small.volume,.125);
+ assert.throws(()=>buildFEMMesh({length:3,width:2,height:2.5},0),/positive/);
+});
+test('complex settings round-trip without the old mode/frequency caps and a larger Krylov basis is cancellable',()=>{
+ const p=hobartDemoProject(catalogue);p.numerical={meshSize:.1,maxModes:200,upper:800};assert.deepEqual(validateProject(JSON.parse(JSON.stringify(p))).numerical,p.numerical);
+ let cancel=false,steps=0;assert.throws(()=>solveRoomModes({length:5,width:4,height:2.6},{meshSize:.6,maxModes:200,upper:800,cancelled:()=>cancel,onProgress:p=>{if(p.stage==='Solving rigid-room modes'){steps=Number(p.detail.match(/\/ (\d+)/)?.[1]);cancel=true;}}}),/cancelled/);assert.ok(steps>560);
+});
+test('cancellation is checked during meshing, assembly, preconditioning and eigensolver stages',()=>{
+ for(const stage of ['Meshing','Assembling 3D elements','Preparing linear solver','Resolving mode frequencies','Checking mode shapes & residuals']){let cancel=false;assert.throws(()=>solveRoomModes({length:2,width:2,height:2},{meshSize:1,maxModes:1,upper:300,cancelled:()=>cancel,onProgress:p=>{if(p.stage===stage)cancel=true;}}),/cancelled/,stage);}
+});
+test('a high frequency request cannot claim coverage beyond the available discrete modal basis',()=>{
+ const r=solveRoomModes({length:2,width:2,height:2},{meshSize:2,maxModes:1000,upper:10000});assert.ok(r.basisLimited);assert.equal(r.coverage,r.modes.at(-1).f);assert.ok(r.coverage<r.upper);assert.ok(r.modes.every(m=>m.residual<1e-5));
 });

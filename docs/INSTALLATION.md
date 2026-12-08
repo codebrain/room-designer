@@ -20,7 +20,7 @@ Updating an app at the same website address normally keeps the browser's autosav
 3. Push to `main`, or run **Actions → Test and deploy Room Designer → Run workflow**.
 4. Open the published URL shown by the Pages deployment.
 
-The workflow runs the static checks and tests, then publishes `dist/`. No custom repository secrets are required. Relative asset URLs support GitHub project paths without a base-path edit. The static guide is published alongside the app at `guide.html`.
+The workflow runs the static checks and tests, then publishes `dist/`. No custom repository secrets are required. Relative asset URLs support GitHub project paths without a base-path edit. The static guide is published alongside the app at `guide.html`, for example `https://codebrain.github.io/room-designer/guide.html`; the calculation reference is `calculations.html`. The source folder name `dist` is not part of those canonical URLs. Compatibility pages redirect `/dist/guide.html`, `/dist/calculations.html` and `/dist/` to the published files, preserving section anchors.
 
 For branch publishing instead, choose **Deploy from a branch → main → /(root)**. The root entry redirects to `dist/`. Disable the included deployment workflow if using this method so a single mechanism publishes the site.
 

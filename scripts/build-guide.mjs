@@ -1,5 +1,5 @@
 // Generate static help from the maintained Markdown, without runtime dependencies.
-import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,dirname,relative} from 'node:path';
 import {PROJECT_LINKS} from '../dist/project-links.js';
 const root=resolve(import.meta.dirname,'..');
@@ -84,4 +84,11 @@ for(const [name,output] of pages){
  if(check){if(!existsSync(path)||readFileSync(path,'utf8')!==page)throw Error(`Stale ${output}; run npm run docs:build.`);}
  else writeFileSync(path,page);
 }
-console.log(check?'Documentation links, section anchors and generated help pages checked.':'Generated browser user guide and calculation reference.');
+for(const name of ['guide.html','calculations.html','index.html']){
+ const page=`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Room Designer</title><link rel="stylesheet" href="../guide.css"><script type="module" src="../page-redirect.js"></script></head><body><main class="guide-layout"><div><h1>Opening Room Designer</h1><p><a data-page-destination href="../${name}">Continue to ${name==='guide.html'?'the user guide':name==='calculations.html'?'the calculation reference':'Room Designer'}</a></p></div></main></body></html>
+`,path=resolve(root,'dist','dist',name);
+ if(check){if(!existsSync(path)||readFileSync(path,'utf8')!==page)throw Error(`Stale dist/${name} compatibility link; run npm run docs:build.`);}
+ else{mkdirSync(dirname(path),{recursive:true});writeFileSync(path,page);}
+}
+console.log(check?'Documentation links, section anchors and published path aliases checked.':'Generated browser help pages and published path aliases.');

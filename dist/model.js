@@ -209,8 +209,9 @@ export function designFeedback(p,speakers) {
   return [...retained,...workbook.warnings];
 }
 
-export function roomModes(p,upper=300) {
-  if(needsNumericalModes(acousticRoom(p)))return numericalModes(p,upper);
+export function roomModes(p,upper) {
+  if(needsNumericalModes(acousticRoom(p)))return numericalModes(p,upper??Infinity);
+  upper??=300;
   const {length:l,width:w,height:h}=acousticRoom(p), c=calculationSpeed(p,'modes');
   // Keep analysis bounded for very large rooms; the UI states the 20-order limit.
   const limits=[l,w,h].map(d=>Math.min(20,Math.ceil(upper*2*d/c)));
@@ -315,7 +316,7 @@ export function validateProject(p,{snapshot=false}={}) {
   if(typeof p.targetCurve!=='string'||p.targetCurve.length>300||!finite(p.calibrationSPL,0,150))throw Error('Calibration details are invalid.');
   if(!p.roomContact||Object.values(p.roomContact).some(v=>typeof v!=='string'||v.length>500))throw Error('Room contact details are invalid.');
   upgradeProject(p);const a=p.advanced;
-  if(!p.numerical||!finite(p.numerical.meshSize,.15,2)||!Number.isInteger(p.numerical.maxModes)||!finite(p.numerical.maxModes,8,160)||!finite(p.numerical.upper,40,400))throw Error('Numerical mode settings are invalid.');
+  if(!p.numerical||!Number.isFinite(p.numerical.meshSize)||p.numerical.meshSize<=0||!Number.isSafeInteger(p.numerical.maxModes)||p.numerical.maxModes<1||!Number.isFinite(p.numerical.upper)||p.numerical.upper<=0)throw Error('Numerical mode settings need positive spacing, a positive whole mode count and a positive upper frequency.');
   const ab=p.compareAB,area=p.listeningArea;
   if(!ab||typeof ab!=='object'||!['overlay','difference'].includes(ab.display)||typeof ab.normalise!=='boolean')throw Error('A/B comparison settings are invalid.');
   for(const slot of ['A','B']){const record=ab[slot];if(record===null)continue;if(snapshot)throw Error('Nested A/B snapshots are not supported.');if(!record||typeof record.name!=='string'||record.name.length>120||typeof record.date!=='string'||record.date.length>50||!record.project||record.project.compareAB!==undefined)throw Error('A/B snapshot is invalid.');validateProject(record.project,{snapshot:true});delete record.project.compareAB;}

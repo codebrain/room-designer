@@ -2,7 +2,7 @@
 
 Plan a listening room, recording studio or home cinema in your browser. Draw rectangular or irregular rooms with a ceiling sloped in either or both directions, arrange speakers in 3D, explore how bass changes around the listening area, import measurements and compare two designs before choosing a layout.
 
-**[Open Room Designer](https://codebrain.github.io/room-designer/)** · **[Read the user guide](docs/USER_GUIDE.md)** · **[Source code](https://github.com/codebrain/room-designer)**
+**[Open Room Designer](https://codebrain.github.io/room-designer/)** · **[Read the user guide](https://codebrain.github.io/room-designer/guide.html)** · **[Source code](https://github.com/codebrain/room-designer)**
 
 The published app runs entirely in your browser. It needs no account, installation or API key. Projects autosave on the current device; **Export** downloads a complete JSON backup.
 
@@ -21,7 +21,7 @@ New rooms and examples replace the current design. Export first if you want to k
 
 | Workspace | What you can do |
 | --- | --- |
-| **Design** | Draw and dimension wall vertices on a grid, set two ceiling slopes, place freestanding or flush-mounted speakers, select equipment and review checks. |
+| **Design** | Draw and dimension wall vertices on a grid, set ceiling slopes or a pitched/hipped roof, place freestanding or flush-mounted speakers, select equipment and review checks. |
 | **Analyse** | Calculate irregular-room modes, inspect pressure volumes and tones, compare bass across seats and inspect valid reflections. Rectangular rooms also have ratio and boundary tools. |
 | **Measure** | Follow a commissioning checklist, record RT60, enter arrivals for alignment and import frequency-response text files. |
 | **Compare** | Capture complete designs as A/B, overlay measurements, view B − A, compare layouts, RT60 and modelled bass. |
@@ -35,11 +35,11 @@ Response graphs include a labelled zero reference, a larger expanded view and a 
 
 1. Open **Design → Floor plan & ceiling**. Choose a starting shape, or **Draw new outline**, click each corner on the grid and choose **Close outline**.
 2. Drag a wall or corner. Select it to enter exact coordinates, wall length or bearing. Use **Apply dimensions** for a group of edits.
-3. In **Ceiling**, set **Front centre height**, **Rise front → rear** and **Rise left → right**. Both rises can be used together. **View in 3D** checks the resulting shape.
-4. Open **Analyse → Room modes → Calculate modes**. Review coverage and **Solver settings & accuracy**; **Compare a finer mesh** checks sensitivity to resolution.
+3. In **Ceiling**, use both rises for a sloped plane, or choose **Gable roof** / **Hip roof** and set eaves, ridge height, direction and end setbacks. Drag the ridge endpoints to reshape it. **View in 3D** checks the result.
+4. Open **Analyse → Room modes → Calculate modes**. Watch the progress bar and cancel whenever needed. There is no fixed mesh cap or time limit. Review coverage and **Solver settings & accuracy**; **Compare a finer mesh** checks sensitivity to resolution.
 5. Inspect a mode's pressure field and source/listener coupling, then use **Listening area**. Its response range is limited by the calculated modal coverage.
 
-The initial geometry scope is one simple floor polygon, vertical walls, a flat floor and one planar ceiling. Ridges, multiple ceiling planes, internal columns and connected spaces are not included. Projects store geometry and solver settings; numerical fields are recalculated after reopening. Everything still runs as a static GitHub Pages app.
+The geometry supports one simple floor polygon, vertical walls, a flat floor, tilted ceilings, and pitched roofs with an offset ridge and optional hip ends. Multiple intersecting ridges/valleys, internal columns and connected spaces are not included. Projects store geometry and solver settings; numerical fields are recalculated after reopening. Everything still runs as a static GitHub Pages app.
 
 ## Useful things to know
 

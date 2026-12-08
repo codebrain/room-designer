@@ -23,7 +23,13 @@ CASES = [
                                        "outline": [{"x": x, "y": y, "id": f"v{i}",
                                                     "wallId": f"wall{i}", "name": f"Wall {i + 1}"}
                                                    for i, (x, y) in enumerate(
-                                                       [(-2, 0), (2, 0), (2, 3), (0, 3), (0, 5), (-2, 5)])]}}
+                                                       [(-2, 0), (2, 0), (2, 3), (0, 3), (0, 5), (-2, 5)])]}},
+    {"id": "gable-roof", "room": {"length": 5, "width": 4, "height": 2.2,
+                                    "ceiling": {"type": "pitched", "axis": "length", "ridgeHeight": 3.2,
+                                                "ridgeOffset": .25, "hipStart": 0, "hipEnd": 0}}},
+    {"id": "hip-roof", "room": {"length": 5, "width": 4, "height": 2.2,
+                                  "ceiling": {"type": "pitched", "axis": "length", "ridgeHeight": 3.2,
+                                              "ridgeOffset": .25, "hipStart": 1, "hipEnd": 1.5}}}
 ]
 parser = argparse.ArgumentParser()
 parser.add_argument("--write", action="store_true")

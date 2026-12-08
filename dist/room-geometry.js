@@ -1,6 +1,6 @@
 // Shared physical geometry. Coordinates are metres; +X right, +Y rear, +Z up.
-// The roof is one plane, independently tilted along X and Y, over a simple polygon.
-export const GEOMETRY_VERSION = 1;
+// Vertical walls with a planar or piecewise-planar pitched ceiling over a simple polygon.
+export const GEOMETRY_VERSION = 2;
 export const EPS = 1e-8;
 export const dot3 = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 export const sub3 = (a,b) => a.map((v,i)=>v-b[i]);
@@ -20,14 +20,47 @@ export const outline = room => room.outline || rectangleOutline(room);
 export const signedArea = vertices => vertices.reduce((s,a,i)=>{const b=vertices[(i+1)%vertices.length];return s+a.x*b.y-b.x*a.y;},0)/2;
 export function roomBounds(room){const v=outline(room);return {minX:Math.min(...v.map(p=>p.x)),maxX:Math.max(...v.map(p=>p.x)),minY:Math.min(...v.map(p=>p.y)),maxY:Math.max(...v.map(p=>p.y))};}
 export function roofSlopes(room){const b=roomBounds(room);return {x:(room.ceiling?.riseX||0)/(b.maxX-b.minX),y:(room.ceiling?.riseY||0)/(b.maxY-b.minY)};}
-export function ceilingHeight(room,x,y){const b=roomBounds(room),s=roofSlopes(room);return room.height+s.x*(x-(b.minX+b.maxX)/2)+s.y*(y-b.minY);}
+export const pitchedCeiling=room=>room.ceiling?.type==='pitched';
+export function ceilingPlanes(room){
+ const b=roomBounds(room),c=room.ceiling||{};
+ if(!pitchedCeiling(room)){const s=roofSlopes(room);return [{id:'ceiling',name:'Ceiling',x:s.x,y:s.y,d:room.height-s.x*(b.minX+b.maxX)/2-s.y*b.minY}];}
+ const alongY=c.axis!=='width',lo=alongY?b.minY:b.minX,hi=alongY?b.maxY:b.maxX,crossLo=alongY?b.minX:b.minY,crossHi=alongY?b.maxX:b.maxY,ridge=(crossLo+crossHi)/2+(c.ridgeOffset||0),rise=c.ridgeHeight-room.height;
+ const plane=(id,name,along,cross,d)=>({id,name,x:alongY?cross:along,y:alongY?along:cross,d});
+ const left=rise/(ridge-crossLo),right=-rise/(crossHi-ridge),planes=[plane('ceiling-side-a',alongY?'Ceiling · left pitch':'Ceiling · front pitch',0,left,room.height-left*crossLo),plane('ceiling-side-b',alongY?'Ceiling · right pitch':'Ceiling · rear pitch',0,right,room.height-right*crossHi)];
+ if(c.hipStart>0){const s=rise/c.hipStart;planes.push(plane('ceiling-hip-start',alongY?'Ceiling · front hip':'Ceiling · left hip',s,0,room.height-s*lo));}
+ if(c.hipEnd>0){const s=-rise/c.hipEnd;planes.push(plane('ceiling-hip-end',alongY?'Ceiling · rear hip':'Ceiling · right hip',s,0,room.height-s*hi));}
+ return planes;
+}
+const planeHeight=(s,x,y)=>s.x*x+s.y*y+s.d;
+export function ceilingHeight(room,x,y){return ceilingPlanes(room).reduce((h,s)=>Math.min(h,planeHeight(s,x,y)),Infinity);}
+function roofCuts(room){const planes=ceilingPlanes(room),cuts=[];for(let i=0;i<planes.length;i++)for(let j=0;j<i;j++){const a=planes[i],b=planes[j];cuts.push({x:a.x-b.x,y:a.y-b.y,d:a.d-b.d});}return cuts;}
+function splitPolygon(vertices,line){
+ const out=[[],[]],value=p=>line.x*p[0]+line.y*p[1]+line.d;
+ if(vertices.every(p=>Math.abs(value(p))<EPS))return [vertices];
+ for(let side=0;side<2;side++)for(let i=0;i<vertices.length;i++){const a=vertices[i],b=vertices[(i+1)%vertices.length],u=value(a)*(side?-1:1),v=value(b)*(side?-1:1);if(u>=-EPS)out[side].push(a);if((u>EPS&&v< -EPS)||(u< -EPS&&v>EPS)){const t=u/(u-v);out[side].push([a[0]+t*(b[0]-a[0]),a[1]+t*(b[1]-a[1])]);}}
+ return out.filter(v=>v.length>=3&&Math.abs(v.reduce((s,p,i)=>{const q=v[(i+1)%v.length];return s+p[0]*q[1]-q[0]*p[1];},0))>1e-10);
+}
+// Split on all pitch/hip intersections before refinement so FE elements cannot bridge a ridge.
+export function ceilingFloorMesh(room){
+ const base=triangulateFloor(room);if(!pitchedCeiling(room))return base;
+ const points=[],triangles=[],ids=new Map(),index=p=>{const key=p.map(v=>v.toFixed(9)).join(',');if(!ids.has(key)){ids.set(key,points.length);points.push(p);}return ids.get(key);},cuts=roofCuts(room);
+ for(const triangle of base.triangles){let pieces=[triangle.map(i=>base.points[i])];for(const line of cuts)pieces=pieces.flatMap(v=>splitPolygon(v,line));for(const piece of pieces){const list=piece.map(index);for(let i=1;i<list.length-1;i++){const a=points[list[0]],b=points[list[i]],c=points[list[i+1]];if(Math.abs((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]))>1e-11)triangles.push([list[0],list[i],list[i+1]]);}}}
+ return {points,triangles};
+}
+export function ceilingFacets(room){const {points,triangles}=ceilingFloorMesh(room),planes=ceilingPlanes(room);return triangles.map(t=>{const v=t.map(i=>points[i]),x=v.reduce((s,p)=>s+p[0],0)/3,y=v.reduce((s,p)=>s+p[1],0)/3,plane=planes.reduce((a,b)=>planeHeight(a,x,y)<planeHeight(b,x,y)?a:b);return {plane,vertices:v.map(p=>[p[0],p[1],ceilingHeight(room,...p)])};});}
+export function ceilingEdges(room){
+ const edges=new Map();for(const facet of ceilingFacets(room))for(let i=0;i<3;i++){const a=facet.vertices[i],b=facet.vertices[(i+1)%3],key=[a,b].map(p=>p.map(v=>v.toFixed(8)).join(',')).sort().join('|');if(!edges.has(key))edges.set(key,{a,b,ids:new Set(),count:0});const e=edges.get(key);e.ids.add(facet.plane.id);e.count++;}
+ return [...edges.values()].filter(e=>e.count===1||e.ids.size>1).map(e=>[e.a,e.b]);
+}
+export function wallTopProfile(room,a,b){const ts=[0,1];for(const line of roofCuts(room)){const u=line.x*a.x+line.y*a.y+line.d,v=line.x*b.x+line.y*b.y+line.d;if(Math.abs(v-u)>EPS){const t=-u/(v-u);if(t>EPS&&t<1-EPS)ts.push(t);}}return [...new Set(ts.map(t=>Number(t.toFixed(10))))].sort((a,b)=>a-b).map(t=>{const x=a.x+t*(b.x-a.x),y=a.y+t*(b.y-a.y);return [x,y,ceilingHeight(room,x,y)];});}
 export function roomMetrics(room){
  const v=outline(room),b=roomBounds(room),a=signedArea(v);let cx=0,cy=0,perimeter=0,wallArea=0;
- for(let i=0;i<v.length;i++){const p=v[i],q=v[(i+1)%v.length],c=p.x*q.y-q.x*p.y,l=Math.hypot(q.x-p.x,q.y-p.y);cx+=(p.x+q.x)*c;cy+=(p.y+q.y)*c;perimeter+=l;wallArea+=l*(ceilingHeight(room,p.x,p.y)+ceilingHeight(room,q.x,q.y))/2;}
+ for(let i=0;i<v.length;i++){const p=v[i],q=v[(i+1)%v.length],c=p.x*q.y-q.x*p.y,l=Math.hypot(q.x-p.x,q.y-p.y);cx+=(p.x+q.x)*c;cy+=(p.y+q.y)*c;perimeter+=l;const top=wallTopProfile(room,p,q);for(let j=1;j<top.length;j++)wallArea+=Math.hypot(top[j][0]-top[j-1][0],top[j][1]-top[j-1][1])*(top[j][2]+top[j-1][2])/2;}
  const centroid={x:cx/(6*a),y:cy/(6*a)},area=Math.abs(a),s=roofSlopes(room),heights=v.map(p=>ceilingHeight(room,p.x,p.y));
+ if(pitchedCeiling(room)){let volume=0,ceilingArea=0,minHeight=Infinity,maxHeight=-Infinity;for(const f of ceilingFacets(room)){const [p,q,r]=f.vertices,foot=Math.abs((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]))/2;volume+=foot*(p[2]+q[2]+r[2])/3;ceilingArea+=foot*Math.hypot(1,f.plane.x,f.plane.y);for(const p of f.vertices){minHeight=Math.min(minHeight,p[2]);maxHeight=Math.max(maxHeight,p[2]);}}return {...b,area,centroid,perimeter,volume,wallArea,ceilingArea,minHeight,maxHeight};}
  return {...b,area,centroid,perimeter,volume:area*ceilingHeight(room,centroid.x,centroid.y),wallArea,ceilingArea:area*Math.hypot(1,s.x,s.y),minHeight:Math.min(...heights),maxHeight:Math.max(...heights)};
 }
-export const needsNumericalModes = room => !!room.outline || Math.abs(room.ceiling?.riseX||0)>EPS || Math.abs(room.ceiling?.riseY||0)>EPS;
+export const needsNumericalModes = room => pitchedCeiling(room) || !!room.outline || Math.abs(room.ceiling?.riseX||0)>EPS || Math.abs(room.ceiling?.riseY||0)>EPS;
 export function pointOnSegment(p,a,b,tol=EPS){const l=Math.hypot(b.x-a.x,b.y-a.y);return l>EPS&&Math.abs(cross2(a,b,p))<=tol*l&&(p.x-a.x)*(p.x-b.x)+(p.y-a.y)*(p.y-b.y)<=tol*l;}
 export function pointInPolygon(p,v){let inside=false;for(let i=0,j=v.length-1;i<v.length;j=i++){const a=v[j],b=v[i];if(pointOnSegment(p,a,b))return true;if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)inside=!inside;}return inside;}
 export function pointInRoom(room,p,tol=EPS){return [p.x,p.y,p.z??0].every(finite)&&pointInPolygon(p,outline(room))&&(p.z??0)>=-tol&&(p.z??0)<=ceilingHeight(room,p.x,p.y)+tol;}
@@ -48,7 +81,9 @@ export function geometryErrors(room){
  const b=roomBounds(room),width=b.maxX-b.minX,length=b.maxY-b.minY;
  if(width<.5||length<.5||width>100||length>100||Math.abs(signedArea(v))<.25)errors.push('The plan needs an area of at least 0.25 m² and extents of 0.5–100 m.');
  if(!finite(room.height)||room.height<.5||room.height>100)errors.push('Reference ceiling height must be 0.5–100 m.');
- if(room.ceiling&&(!finite(room.ceiling.riseX)||!finite(room.ceiling.riseY)||Math.abs(room.ceiling.riseX)>100||Math.abs(room.ceiling.riseY)>100))errors.push('Ceiling rises must be finite values within ±100 m.');
+ if(room.ceiling?.type&&!['plane','pitched'].includes(room.ceiling.type))errors.push('Choose a planar or pitched ceiling.');
+ if(pitchedCeiling(room)){const c=room.ceiling,span=c.axis==='width'?length:width,along=c.axis==='width'?width:length;if(!['length','width'].includes(c.axis)||!finite(c.ridgeHeight)||c.ridgeHeight<=room.height||c.ridgeHeight>100||!finite(c.ridgeOffset)||Math.abs(c.ridgeOffset)>span/2-.05||!finite(c.hipStart)||!finite(c.hipEnd)||c.hipStart<0||c.hipEnd<0||c.hipStart+c.hipEnd>along)errors.push('A pitched ceiling needs a ridge above the eaves, valid direction and offset, and hip setbacks that fit within the room.');}
+ else if(room.ceiling&&(!finite(room.ceiling.riseX)||!finite(room.ceiling.riseY)||Math.abs(room.ceiling.riseX)>100||Math.abs(room.ceiling.riseY)>100))errors.push('Ceiling rises must be finite values within ±100 m.');
  if(!errors.length&&v.some(p=>{const h=ceilingHeight(room,p.x,p.y);return h<.5||h>100;}))errors.push('The ceiling must remain 0.5–100 m above the floor at every vertex.');
  if(room.frame&&(!finite(room.frame.yaw)||Math.abs(room.frame.yaw)>180||!finite(room.frame.x)||!finite(room.frame.y)||Math.abs(room.frame.x)>100||Math.abs(room.frame.y)>100))errors.push('The front direction or symmetry-axis origin is invalid.');
  return [...new Set(errors)];
@@ -74,8 +109,8 @@ export function triangulateFloor(room){
  while(order.length>3){let found=false;for(let j=0;j<order.length;j++){const a=order[(j+order.length-1)%order.length],b=order[j],c=order[(j+1)%order.length];if(cross2(v[a],v[b],v[c])<=EPS)continue;const contains=order.some(k=>k!==a&&k!==b&&k!==c&&cross2(v[a],v[b],v[k])>=-EPS&&cross2(v[b],v[c],v[k])>=-EPS&&cross2(v[c],v[a],v[k])>=-EPS);if(contains)continue;triangles.push([a,b,c]);order.splice(j,1);found=true;break;}if(!found)throw Error('This outline could not be triangulated. Check narrow or overlapping walls.');}
  triangles.push(order.slice());return {points:v.map(p=>[p.x,p.y]),triangles};
 }
-export function wallSurfaces(room){const v=outline(room),orientation=signedArea(v)>0?1:-1;return v.map((a,i)=>{const b=v[(i+1)%v.length],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),normal=[-dy/length*orientation,dx/length*orientation,0];return {id:a.wallId,name:a.name,a,b,length,normal,point:[a.x,a.y,0],vertices:[[a.x,a.y,0],[b.x,b.y,0],[b.x,b.y,ceilingHeight(room,b.x,b.y)],[a.x,a.y,ceilingHeight(room,a.x,a.y)]]};});}
-export function roomSurfaces(room){const v=outline(room),s=roofSlopes(room),b=roomBounds(room);return [...wallSurfaces(room),{id:'floor',name:'Floor',point:[0,0,0],normal:[0,0,1],vertices:v.map(p=>[p.x,p.y,0])},{id:'ceiling',name:'Ceiling',point:[(b.minX+b.maxX)/2,b.minY,room.height],normal:unit3([s.x,s.y,-1]),vertices:v.map(p=>[p.x,p.y,ceilingHeight(room,p.x,p.y)])}];}
+export function wallSurfaces(room){const v=outline(room),orientation=signedArea(v)>0?1:-1;return v.map((a,i)=>{const b=v[(i+1)%v.length],dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),normal=[-dy/length*orientation,dx/length*orientation,0];return {id:a.wallId,name:a.name,a,b,length,normal,point:[a.x,a.y,0],vertices:[[a.x,a.y,0],[b.x,b.y,0],...wallTopProfile(room,a,b).reverse()]};});}
+export function roomSurfaces(room){const v=outline(room);return [...wallSurfaces(room),{id:'floor',name:'Floor',point:[0,0,0],normal:[0,0,1],vertices:v.map(p=>[p.x,p.y,0])},...ceilingPlanes(room).map(s=>({id:s.id,name:s.name,point:[0,0,s.d],normal:unit3([s.x,s.y,-1]),vertices:[]}))];}
 export function floorGridSegments(room,step=.5){
  const b=roomBounds(room),v=outline(room),segments=[];
  for(const axis of ['x','y']){const other=axis==='x'?'y':'x',lo=axis==='x'?b.minX:b.minY,hi=axis==='x'?b.maxX:b.maxY;
