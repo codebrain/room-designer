@@ -67,11 +67,14 @@ Left and right always mean the listener's perspective when facing the front wall
 
 Open **Design → Floor plan & ceiling**. The grid editor works with a single closed polygon; concave plans such as an L-shaped room are supported.
 
-- **Draw new outline:** click each wall corner, then choose **Close outline**. **Remove last point**, Ctrl+Z/Cmd+Z and Escape let you revise or cancel the unfinished drawing.
-- **Move a vertex:** drag its cyan handle. Both connected walls follow it.
-- **Move a wall:** drag the wall segment; both endpoints move together.
-- **Exact entry:** select a vertex for X/Y, or a wall for length and bearing. Bearing is measured from the drawing's +X direction. Wall length/bearing edits hold the starting endpoint fixed. Use **Apply dimensions** to apply the visible numeric entries together.
-- **Add a corner:** select a wall and choose **Insert midpoint vertex**. Select a vertex to delete it. At least three vertices remain.
+- **Enter wall lengths:** the first wall is the front, left to right. Each later wall takes a length and an interior angle, default 90°. An inside corner of an L is 270°. Enter or **Add wall** adds it. Select an earlier wall to correct it; later walls keep their lengths and angles. The gap to the start is drawn. **Snap closed** joins the last wall to the start, reports the length and angles that changed, locks every corner, and places the front wall on Y = 0 with the plan centred on X = 0. **Remove last wall**, Ctrl+Z/Cmd+Z and Escape revise or cancel the unfinished chain. The previous room stays until the chain commits.
+- **Draw new outline:** click each wall corner, then choose **Close outline**. **Remove last point**, Ctrl+Z/Cmd+Z and Escape revise or cancel the sketch. A clicked outline stays where you clicked.
+- **Angles:** every corner shows its interior angle on the plan. A whole number is shown when the angle is within 0.05° of one.
+- **Move a locked wall:** drag it, or focus it and use the arrow keys. It slides square to itself and the neighbouring walls change length. That drag does not recenter the plan. The next typed length puts the front back on Y = 0 and the centre back on X = 0.
+- **Move a vertex:** drag its handle, or focus it and use the arrow keys. X and Y in the selection panel do the same.
+- **Exact entry:** select a wall for its length and bearing. On a locked plan the parallel wall with the greatest overlap takes a length change. Extra width is split left and right. Extra depth is added at the rear. Select a vertex to type its interior angle, or its X and Y.
+- **Add a corner:** select a wall and choose **Insert midpoint vertex**. The new corner starts at the middle of the wall. Select a vertex to delete it. At least three vertices remain.
+- **Listener rays:** turn on **Listener rays** to show each speaker’s line to the listener, the signed angle from straight ahead, and the plan distance. Select a speaker to type that azimuth and distance. Negative azimuth is the listener’s left. Height stays put, and a linked partner mirrors the move. Dragging the speaker on the plan does the same. **Speaker markers** shows the positions without the rays.
 - **Navigate:** scroll to zoom, middle/right-drag to pan and **Fit floor plan** to frame the outline. Focus a vertex/wall and use arrow keys; Shift uses a larger step.
 
 Invalid crossings or ceiling clearances are highlighted and rejected, so calculations keep using a valid saved room. Wall names and IDs persist as the outline is edited. Splitting a wall transfers attached channels to the matching segment without moving them. Detach a mounted channel before removing its wall.
@@ -88,7 +91,7 @@ Use both rises together for a ceiling tilted in both planes. The height range, v
 
 In **Plan → Front direction & symmetry**, set the front rotation and symmetry origin when the monitoring direction differs from the drawing axes. Signed azimuth and linked pairs follow that reference. Coordinate axes remain fixed. Existing independent and mounted channels retain their positions.
 
-For a pitched ceiling, choose **Gable roof** or **Hip roof**, then set **Ridge direction**, **Eaves height**, **Ridge height** and **Ridge offset from centre**. Each end can independently be a gable wall or a hip slope. A hip setback is the horizontal distance from that end to its ridge endpoint. Drag the amber ridge endpoints on the plan, or focus one and use arrow keys; Shift moves a larger step. Both ends share one straight ridge. The side/front elevations and **View in 3D** show the actual inner ceiling.
+For a pitched ceiling, choose **Gable roof** or **Hip roof**, then set **Ridge direction**, **Eaves height**, **Ridge height** and **Ridge offset from centre**. Each end can independently be a gable wall or a hip slope. A hip setback is the horizontal distance from that end to its ridge endpoint. Drag the ridge line sideways to set its offset. Drag an amber end along the ridge to set that hip; dragging a gable end turns it into a hip. Focus an end or the ridge and use arrow keys; Shift moves a larger step. Both ends share one straight ridge. The side and front elevations label every slope that view shows, in degrees from horizontal, plus the eaves and ridge heights. A sloped plane gets the same elevation labels. **View in 3D** shows the actual inner ceiling.
 
 The roof is defined over the floor plan’s bounding rectangle and clipped to the actual polygon. This supports concave outlines beneath one ridge; it does not generate additional valleys for an L-shaped extension. Heights describe the inside ceiling, not the outside roof covering. The solver mesh conforms to the ridge and hip joins.
 
@@ -153,7 +156,7 @@ Mounting does not automatically change the entered output gain, manufacturer cal
 
 ### Camera and display options
 
-Use **Camera view** for Rear, Front, Side, Top or Corner. **Fit** frames the room without changing speaker positions; **Expand 3D** gives the drawing more screen space. Escape exits the expanded view.
+Use **Camera view** for Rear, Front, Side, Top or Corner. Orbiting switches the menu to **Custom orbit**. **Fit** frames the room without changing speaker positions. The badge on the view shows the selected speaker’s listening distance and signed azimuth. **Expand 3D** gives the drawing more screen space. Escape exits the expanded view.
 
 **Display options** contains Grid, All paths, Labels, Coverage and Save view PNG. Coverage is available only when the selected model has suitable data. It is a schematic overlay, not a measured room response. Leader lines connect displaced labels to their own cabinets.
 

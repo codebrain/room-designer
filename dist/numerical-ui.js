@@ -2,7 +2,7 @@ import {acousticRoom,clone,toDisplay,toMetres,roomModes} from './model.js';
 import {needsNumericalModes,roomMetrics} from './room-geometry.js';
 import {numericalKey,numericalResult,storeNumericalResult} from './numerical-results.js';
 import {calculationSpeed} from './calculation-policy.js';
-import {escapeHTML as esc} from './response-chart.js';
+import {escapeHTML as esc} from './markup.js';
 import {progressReadout} from './solver-progress.js';
 let serial=0;
 export function createNumericalTools(api){

@@ -1,4 +1,4 @@
-export const escapeHTML=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHTML} from './markup.js';
 const safeColor=c=>/^#[\da-f]{3,8}$/i.test(c||'')?c:'#f6aa1c';
 const cleanValues=values=>[...new Map(values.filter(v=>Number.isFinite(v.f)&&v.f>0).map(v=>[v.f,{f:v.f,spl:Number.isFinite(v.spl)?v.spl:null}])).values()].sort((a,b)=>a.f-b.f);
 export function responseData(series,{label='Frequency response',unit='dB',zero=false,band=null,bandLabel='Minimum–maximum across points',range=null}={}){

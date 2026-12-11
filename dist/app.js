@@ -20,6 +20,9 @@ import {createNumericalTools} from './numerical-ui.js';
 import {pairedMountChange,setSpeakerMount} from './speaker-mounts.js';
 import {outline,roomBounds,roomMetrics,pointInRoom,closestRoomPoint,ceilingHeight,needsNumericalModes} from './room-geometry.js';
 import {modePressure} from './mode-field.js';
+import {escapeHTML as esc} from './markup.js';
+import {isSubGroup,isOverheadGroup} from './channels.js';
+import {roomDiagram,diagramFrame} from './room-diagram.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'),modal=$('#modal');
@@ -52,7 +55,6 @@ const icons={...UI_ICONS,
  help:'M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 4 M12 18h.01 M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
 };
 const icon=n=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[n]||icons.info}"/></svg>`;
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(v,n=2)=>Number.isFinite(v)?v.toLocaleString('en-AU',{minimumFractionDigits:n,maximumFractionDigits:n}):'—';
 const signed=(v,n=1)=>v===null||!Number.isFinite(v)?'—':`${v>=0?'+':''}${fmt(v,n)}`;
 const uid=()=>crypto.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -78,6 +80,7 @@ try{
 }catch(e){app.innerHTML=`<div class="loading"><h1>Workspace unavailable</h1><p>${esc(e.message)}</p><button onclick="location.reload()">Try again</button></div>`;}
 
 function unit(){return p.units==='imperial'?'ft':'m';}
+function heightLabel(){const m=roomMetrics(p.room);if(!needsNumericalModes(p.room))return dist(p.room.height);return Math.abs(m.maxHeight-m.minHeight)<.001?dist(m.maxHeight):`${dist(m.minHeight)}–${dist(m.maxHeight)}`;}
 function dist(v,n=2){return fmt(toDisplay(v,p.units),n);}
 function toast(message,error=false){const el=$('#toast');el.textContent=message;el.className=`show${error?' error':''}`;clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.className='',4500);}
 function savedLabel(){return lastSaveError?`${icon('warning')}Not saved · export JSON`:`${icon('check')}Saved in this browser`;}
@@ -87,7 +90,7 @@ function changeHistory(direction){if(drag){p=drag.original;selected=drag.selecte
 function groupFor(id=selected){return p.speakers.find(g=>g.labels.includes(id))||p.speakers[0];}
 function selectedSpeaker(){return analysis.speakers.find(s=>s.id===selected)||analysis.speakers.find(s=>s.groupId===groupFor()?.id)||analysis.speakers[0];}
 function specFor(g){return [...catalogue.speakers,...p.customSpeakers].find(s=>s.id===g.modelId);}
-function tag(s){const top=/^LT|^LFH|^LRH/.test(s.groupId||s.id);return `<span class="channel-tag${top?' height':['LFE','BM'].includes(s.groupId||s.id)?' sub':''}">${esc(s.label||s.labels.join(' / '))}</span>`;}
+function tag(s){return `<span class="channel-tag${isOverheadGroup(s)?' height':isSubGroup(s)?' sub':''}">${esc(s.label||s.labels.join(' / '))}</span>`;}
 function numberField(label,path,value,{unit:u='',min='',max='',step='0.01',dim=false,hint='',id=''}={}){
   const actual=dim?toDisplay(value,p.units):value;
   const attr=dim?'data-dimension="true"':'';
@@ -131,7 +134,7 @@ function render(){
       </div></header>
     <main class="workspace">
       <div class="project-head"><div class="project-title"><h1>${esc(p.name)}</h1><span class="project-context">${esc(p.layout)} · ${p.purpose==='music'?'Music':'Home playback'}</span></div><div class="project-context-actions"><button class="method-chip" data-action="methods" title="View active calculation assumptions">${p.advanced.analysisMethod==='engineering'?'Engineering methods':'Dolby reference'}</button><button class="review-chip ${analysis.warnings.some(w=>w.severity==='error')?'has-errors':''}" data-room-panel="review" title="Review room and equipment checks">${icon(analysis.warnings.length?'warning':'check')}${analysis.warnings.length?`${analysis.warnings.length} checks`:'Checks clear'}</button></div></div>
-      <nav class="tabs primary-tabs" aria-label="Workspace sections">${[['room','room','Design'],['acoustics','wave','Analyse'],['commissioning','clipboard','Measure'],['compare','layers','Compare'],['report','report','Report']].map(([id,ic,label])=>`<button class="tab ${(id==='room'?design:tab===id)?'active':''}" data-tab="${id}" aria-current="${(id==='room'?design:tab===id)?'page':'false'}">${icon(ic)}${label}</button>`).join('')}</nav>
+      <nav class="tabs primary-tabs" aria-label="Workspace sections">${[['room','room','Design'],['acoustics','wave','Analyse'],['commissioning','clipboard','Measure'],['compare','layers','Compare'],['report','report','Report']].map(([id,ic,label])=>{const current=id==='room'?design:tab===id;return `<button class="tab ${current?'active':''}" data-tab="${id}" ${current?'aria-current="page"':''}>${icon(ic)}${label}</button>`;}).join('')}</nav>
       ${numericalTools.activity()}
       ${design?localTabs('design',[['room','Room layout'],['geometry','Floor plan & ceiling'],['speakers','Equipment']],tab,'data-tab').replace(/aria-controls="design-panel-(room|geometry|speakers)"/g,'aria-controls="view-content"'):''}
       <section id="view-content" ${design?`role="tabpanel" aria-labelledby="design-tab-${tab}"`:''}>${tab==='room'?roomView():tab==='geometry'?geometryEditor.view():tab==='speakers'?speakersView():tab==='acoustics'?acousticsView():tab==='commissioning'?commissioningView():tab==='compare'?workspaceTools.comparisonView():reportView()}</section>
@@ -147,7 +150,7 @@ function render(){
 
 function roomView(){
  return `<div class="design-stage">
-  <div class="panel visualizer"><div class="viz-heading"><div><h2>Room layout</h2><p class="canvas-summary">${dist(p.room.length)} × ${dist(p.room.width)} × ${needsNumericalModes(p.room)?dist(roomMetrics(p.room).minHeight)+'–'+dist(roomMetrics(p.room).maxHeight):dist(p.room.height)} ${unit()}<span>·</span>${fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1)} ${unit()}³<span>·</span>${analysis.speakers.length} speakers</p></div><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}" aria-pressed="${view===id}">${label}</button>`).join('')}</div></div>
+  <div class="panel visualizer"><div class="viz-heading"><div><h2>Room layout</h2><p class="canvas-summary">${dist(p.room.length)} × ${dist(p.room.width)} × ${heightLabel()} ${unit()}<span>·</span>${fmt(analysis.volume*(p.units==='imperial'?35.3146667:1),1)} ${unit()}³<span>·</span>${analysis.speakers.length} speakers</p></div><div class="segmented" aria-label="Room view">${[['plan','Top'],['side','Side'],['3d','3D']].map(([id,label])=>`<button data-view="${id}" class="${view===id?'active':''}" aria-pressed="${view===id}">${label}</button>`).join('')}</div></div>
     <div class="diagram-wrap" id="interactive-diagram">${diagram(view)}</div>
     <div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="diagram-hint">Select a speaker to edit it</span></div>
   </div>
@@ -160,7 +163,7 @@ function roomView(){
  </div>`;
 }
 function roomSetup(){return `<div class="tool-pad room-setup"><div class="tool-section-head"><h2>Room dimensions</h2><div class="unit-switch" aria-label="Measurement units"><button data-units="metric" class="${p.units==='metric'?'active':''}" aria-pressed="${p.units==='metric'}">m</button><button data-units="imperial" class="${p.units==='imperial'?'active':''}" aria-pressed="${p.units==='imperial'}">ft</button></div></div>
- ${needsNumericalModes(p.room)?`<div class="geometry-readouts"><strong>${outline(p.room).length} walls · ${fmt(analysis.area,1)} m²</strong><p class="hint">Ceiling ${dist(roomMetrics(p.room).minHeight)}–${dist(roomMetrics(p.room).maxHeight)} ${unit()} · physical volume ${fmt(analysis.volume,1)} m³</p></div>`:`<div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}</div>`}
+ ${needsNumericalModes(p.room)?`<div class="geometry-readouts"><strong>${outline(p.room).length} walls · ${fmt(analysis.area,1)} m²</strong><p class="hint">Ceiling ${heightLabel()} ${unit()} · physical volume ${fmt(analysis.volume,1)} m³</p></div>`:`<div class="fields3">${numberField('Length','room.length',p.room.length,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Width','room.width',p.room.width,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}${numberField('Height','room.height',p.room.height,{dim:true,unit:unit(),min:toDisplay(.5,p.units)})}</div>`}
  <button class="geometry-open" data-tab="geometry">${icon('edit')}Edit floor plan & ceiling</button>
  ${selectField('Channel layout','layout',p.layout,LAYOUTS)}
  <div class="tool-section-head"><h3>Listening position</h3></div>
@@ -176,10 +179,10 @@ function metric(label,value,u=''){return `<div class="metric"><div class="metric
 function inspector(){
  const s=selectedSpeaker();if(!s)return '';
  const g=groupFor(s.id),spec=s.spec,coords=speakerPosition(g,s.id),guidance=speakerGuidance(s,p);
- const equipment=`<section class="inspector-section"><div class="field"><label>Speaker model</label><button class="equipment-button" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker model')}</span>${icon('search')}</button>${spec?`<span class="hint">${spec.type==='active'?`Active · ${fmt(spec.peakSPL,0)} dB peak @ 1 m`:`Passive · ${spec.power} W · ${spec.impedance} Ω`}</span>`:''}</div>${selectField('Mounting gain',`speaker.${g.id}.gain`,String(g.gain),[['0',g.id==='LFE'||g.id==='BM'?'Floor / single boundary · 0 dB':'Free space · 0 dB'],['2','Against boundary · +2 dB'],['4','Corner · +4 dB']])}<button data-tab="speakers">Open equipment schedule</button></section>`;
+ const equipment=`<section class="inspector-section"><div class="field"><label>Speaker model</label><button class="equipment-button" data-equipment="${g.id}"><span>${esc(spec?.name||'Select speaker model')}</span>${icon('search')}</button>${spec?`<span class="hint">${spec.type==='active'?`Active · ${fmt(spec.peakSPL,0)} dB peak @ 1 m`:`Passive · ${spec.power} W · ${spec.impedance} Ω`}</span>`:''}</div>${selectField('Mounting gain',`speaker.${g.id}.gain`,String(g.gain),[['0',isSubGroup(g)?'Floor / single boundary · 0 dB':'Free space · 0 dB'],['2','Against boundary · +2 dB'],['4','Corner · +4 dB']])}<button data-tab="speakers">Open equipment schedule</button></section>`;
  const headroom=`<section class="inspector-section"><div class="row between"><h3>SPL headroom</h3><button class="icon-btn" data-action="settings" aria-label="SPL calculation settings" title="SPL calculation settings">${icon('settings')}</button></div><div class="readouts">${readout('Continuous',fmt(s.maxSPL,1),'dB')}${readout('Target',fmt(s.target,1),'dB')}</div><div class="margin-label"><span>Estimated reserve</span><span class="mono ${s.margin===null?'':s.margin<0?'text-bad':'text-good'}">${signed(s.margin)} dB</span></div><p class="hint">${s.margin===null?'Select a model to calculate headroom.':s.margin<0?'Review the speaker choice or monitoring level.':s.margin<3?'Less than 3 dB reserve above target.':'At least 3 dB reserve above target.'}</p></section>`;
  return `<div class="inspector"><div class="tool-pad"><label class="field"><span>Selected speaker</span><select class="input" data-scene-select aria-label="Selected speaker">${analysis.speakers.map(a=>`<option value="${a.id}" ${a.id===s.id?'selected':''}>${esc(a.id)} · ${esc(a.name)}</option>`).join('')}</select></label>
- <p class="selected-meta">${g.independentPositions?(['LFE','BM'].includes(g.id)?'Independent subwoofer unit':'Independent channel position'):linkedPair(g)?'Linked pair · mirrored about design axis':'Individual / shared group position'}</p>
+ <p class="selected-meta">${g.independentPositions?(isSubGroup(g)?'Independent subwoofer unit':'Independent channel position'):linkedPair(g)?'Linked pair · mirrored about design axis':'Individual / shared group position'}</p>
  <section class="inspector-section position-section"><div class="tool-section-head"><h3>Position</h3><button class="btn-quiet" data-enhance="angles">Edit angles</button></div><div class="fields3">${numberField('X',`speaker.${g.id}.x`,coords.x,{dim:true,unit:unit(),id:'speaker-x'})}${numberField('Y',`speaker.${g.id}.y`,coords.y,{dim:true,unit:unit(),id:'speaker-y'})}${numberField('Z',`speaker.${g.id}.z`,coords.z,{dim:true,unit:unit(),id:'speaker-z'})}</div><p class="hint coordinate-key">${p.room.outline?'X/Y: fixed plan origin · Z: floor':'X: centre · Y: front wall · Z: floor'}</p><div class="readouts">${readout('Distance',dist(s.distance),unit())}${readout('Azimuth',signed(s.signedAzimuth,1),'°')}${readout('Elevation',fmt(s.elevation,1),'°')}${readout('Added delay',fmt(s.delay,2),'ms')}</div><p class="position-reference"><span>Dolby reference</span>${esc(guidance.reference)}</p></section>
  ${g.id==='LFE'?selectField('LFE subwoofer units','subwooferCount',String(g.labels.length),[1,2,3,4,5,6].map(n=>[String(n),`${n} unit${n>1?'s':''}`])):''}${subwooferControls(p,g,s,{part:'placement',ui})}
  ${disclosure('speaker-mounting','Mounting & wall attachment',mountControls(p,g,s),ui)}
@@ -190,49 +193,7 @@ function inspector(){
  </div></div>`;
 }
 
-function diagram(mode='plan',report=false){
- const W=680,H=490,room=p.room,l=p.listener,bounds=roomBounds(room);
- const scale=Math.min(490/room.width,362/room.length), rw=room.width*scale,rh=room.length*scale,ox=(W-rw)/2,oy=(H-rh)/2;
- const sx=x=>ox+(x-bounds.minX)*scale,sy=y=>oy+(y-bounds.minY)*scale;
- let base='',projection,projectListener;
- if(mode==='plan'){
-  projection=s=>[sx(s.x),sy(s.y)];projectListener=projection(l);
-  let grid='';for(let x=0;x<=room.width;x+=0.5)grid+=`<line x1="${ox+x*scale}" y1="${oy}" x2="${ox+x*scale}" y2="${oy+rh}"/>`;for(let y=0;y<=room.length;y+=0.5)grid+=`<line x1="${ox}" y1="${oy+y*scale}" x2="${ox+rw}" y2="${oy+y*scale}"/>`;
-  const [lx,ly]=projectListener;
-  base=`<defs><clipPath id="room-clip${report?'r':''}"><rect x="${ox}" y="${oy}" width="${rw}" height="${rh}"/></clipPath></defs><rect class="room-fill" x="${ox}" y="${oy}" width="${rw}" height="${rh}" fill="#171714" stroke="#77776d" stroke-width="1.3"/><g stroke="#3b3b34" stroke-width=".5" opacity=".65">${grid}</g><g clip-path="url(#room-clip${report?'r':''})"><circle cx="${lx}" cy="${ly}" r="${p.radius*scale}" fill="none" stroke="#a2a292" stroke-dasharray="4 6" stroke-width="1"/><path d="M${lx} ${oy}V${oy+rh}" fill="none" stroke="#77776d" stroke-dasharray="3 7" opacity=".6"/></g><line x1="${ox-30}" y1="${oy}" x2="${ox-30}" y2="${oy+rh}" stroke="#77776d"/><path d="m${ox-34} ${oy+5} 8-10 m-8 ${rh+10} 8-10" fill="none" stroke="#a2a292"/><text x="${ox-43}" y="${oy+rh/2}" class="dimension" text-anchor="middle" transform="rotate(-90 ${ox-43} ${oy+rh/2})">${dist(room.length)} ${unit()}</text><line x1="${ox}" y1="${oy+rh+31}" x2="${ox+rw}" y2="${oy+rh+31}" stroke="#77776d"/><path d="m${ox+4} ${oy+rh+27}-8 8 m${rw+8}-8-8 8" fill="none" stroke="#a2a292"/><text x="${W/2}" y="${oy+rh+48}" class="dimension" text-anchor="middle">${dist(room.width)} ${unit()}</text><text x="${W/2}" y="${oy-20}" class="edge-label" text-anchor="middle">FRONT WALL</text><text x="${ox+rw+18}" y="${oy+rh/2}" class="edge-label" text-anchor="middle" transform="rotate(90 ${ox+rw+18} ${oy+rh/2})">${esc(p.layout)} MONITORING</text>`;
- }else if(mode==='side'){
-  const k=Math.min(540/room.length,300/room.height),x0=(W-room.length*k)/2,z0=378;
-  projection=s=>[x0+s.y*k,z0-s.z*k];projectListener=projection(l);
-  base=`<rect class="room-fill" x="${x0}" y="${z0-room.height*k}" width="${room.length*k}" height="${room.height*k}" fill="#171714" stroke="#77776d"/><line x1="${x0}" y1="${z0-l.z*k}" x2="${x0+room.length*k}" y2="${z0-l.z*k}" stroke="#77776d" stroke-dasharray="4 7"/><text class="dimension" x="${W/2}" y="${z0+35}" text-anchor="middle">${dist(room.length)} ${unit()}</text><text class="dimension" x="${x0-15}" y="${z0-room.height*k/2}" text-anchor="end">${dist(room.height)} ${unit()}</text><text class="edge-label" x="${x0+15}" y="${z0-room.height*k-18}">FRONT</text><text class="edge-label" x="${x0+room.length*k-15}" y="${z0-room.height*k-18}" text-anchor="end">REAR</text><text class="dimension" x="${W/2}" y="440" text-anchor="middle">Left channels shown · linked pairs overlap</text>`;
- }else{
-  const k=Math.min(480/(room.width+room.length)*1.4,90), bx=340,by=390;
-  projection=s=>[bx+(s.x-s.y+room.length/2)*k*0.75,by-(s.x+s.y-room.length/2)*k*0.32-s.z*k];projectListener=projection(l);
-  const corners=[[-room.width/2,0],[room.width/2,0],[room.width/2,room.length],[-room.width/2,room.length]];
-  const points=z=>corners.map(([x,y])=>projection({x,y,z}).join(',')).join(' ');
-  base=`<polygon points="${points(0)}" fill="#242420" stroke="#77776d"/><polygon points="${points(room.height)}" fill="none" stroke="#77776d" stroke-dasharray="5 5"/>${corners.map(([x,y])=>{const a=projection({x,y,z:0}),b=projection({x,y,z:room.height});return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#77776d" stroke-dasharray="4 4"/>`;}).join('')}<text class="dimension" x="340" y="470" text-anchor="middle">${dist(room.length)} × ${dist(room.width)} × ${dist(room.height)} ${unit()}</text>`;
- }
- if(needsNumericalModes(room)){
-  const vertices=outline(room),metrics=roomMetrics(room);
-  if(mode==='plan'){
-   const points=vertices.map(v=>`${sx(v.x)},${sy(v.y)}`).join(' '),clip='actual-room-'+(report?'report':'view');let grid='';for(let x=Math.ceil(bounds.minX/.5)*.5;x<=bounds.maxX;x+=.5)grid+=`<line x1="${sx(x)}" y1="${sy(bounds.minY)}" x2="${sx(x)}" y2="${sy(bounds.maxY)}"/>`;for(let y=Math.ceil(bounds.minY/.5)*.5;y<=bounds.maxY;y+=.5)grid+=`<line x1="${sx(bounds.minX)}" y1="${sy(y)}" x2="${sx(bounds.maxX)}" y2="${sy(y)}"/>`;
-   base=`<defs><clipPath id="${clip}"><polygon points="${points}"/></clipPath></defs><polygon points="${points}" fill="#171714" stroke="#aaa795" stroke-width="1.5"/><g clip-path="url(#${clip})"><g stroke="#79766955" stroke-width=".5">${grid}</g><circle cx="${sx(l.x)}" cy="${sy(l.y)}" r="${p.radius*scale}" fill="none" stroke="#a2a292" stroke-dasharray="4 6"/></g><text x="340" y="25" class="edge-label" text-anchor="middle">PHYSICAL FLOOR PLAN</text><text x="340" y="477" class="dimension" text-anchor="middle">${vertices.length} walls · ${fmt(metrics.area,1)} m² · ${fmt(metrics.volume,1)} m³</text>`;
-  }else if(mode==='side'){
-   const k=Math.min(540/room.length,300/metrics.maxHeight),x0=(W-room.length*k)/2,z0=378;projection=s=>[x0+(s.y-bounds.minY)*k,z0-s.z*k];projectListener=projection(l);
-   base=vertices.map((a,i)=>{const b=vertices[(i+1)%vertices.length],x=p=>x0+(p.y-bounds.minY)*k;return `<polygon points="${x(a)},${z0} ${x(b)},${z0} ${x(b)},${z0-ceilingHeight(room,b.x,b.y)*k} ${x(a)},${z0-ceilingHeight(room,a.x,a.y)*k}" fill="#83cbd508" stroke="#77776d"/>`;}).join('')+`<text class="dimension" x="340" y="440" text-anchor="middle">Side elevation · projected wall edges · ceiling ${dist(metrics.minHeight)}–${dist(metrics.maxHeight)} ${unit()}</text>`;
-  }
- }
- const [lx,ly]=projectListener;
- const visible=analysis.speakers.filter(s=>mode!=='side'||!s.id.startsWith('R'));
- const lines=visible.filter(s=>!['LFE','BM'].includes(s.groupId)).map(s=>{const [x,y]=projection(s);return `<line x1="${lx}" y1="${ly}" x2="${x}" y2="${y}" stroke="${s.id===selected&&!report?'#f6aa1c':'#77776d'}" stroke-width="${s.id===selected&&!report?1.2:0.6}" opacity="${s.id===selected&&!report?.8:.36}"/>`;}).join('');
- const nodes=visible.map(s=>{
-  const [x,y]=projection(s),isTop=/^LT|^LFH|^LRH/.test(s.groupId),isSub=['LFE','BM'].includes(s.groupId),color=isTop?'#83cbd5':isSub?'#b0a0d9':'#f6aa1c';
-  const active=s.id===selected&&!report,angle=mode==='plan'?(Math.atan2(l.x-s.x,s.y-l.y)*180/Math.PI):0;
-  const shape=isSub?`<rect class="node-shape" x="-9" y="-9" width="18" height="18" rx="3" fill="#262622" stroke="${color}" stroke-width="1.5"/><circle r="4" fill="none" stroke="${color}"/>`:isTop?`<path class="node-shape" d="M0-9 9 0 0 9-9 0z" fill="#262622" stroke="${color}" stroke-width="1.5"/><circle r="2" fill="${color}"/>`:`<g transform="rotate(${angle})"><path class="node-shape" d="M-8-9H8L6 8H-6z" fill="#262622" stroke="${color}" stroke-width="1.5"/><path d="M-4 3H4" stroke="${color}"/></g>`;
-  const align=mode==='plan'?(s.x<l.x?'end':s.x>l.x?'start':'middle'):'middle',tx=mode==='plan'?(s.x<l.x?-18:s.x>l.x?18:0):0,ty=mode==='plan'&&s.x!==l.x?4:-17;
-  return `<g class="speaker-node${active?' selected':''}" transform="translate(${x} ${y})" ${report?'':`data-speaker="${s.id}" tabindex="0" role="button" aria-label="${esc(s.id+' '+s.name+', '+dist(s.distance)+' '+unit())}"`}><title>${esc(s.id)} · ${esc(s.spec?.name||s.name)} · ${dist(s.distance)} ${unit()}</title><circle r="19" fill="transparent"/><circle class="selection-ring" r="18" fill="#f6aa1c12" stroke="#f6aa1c55"/>${shape}<text class="speaker-label" x="${tx}" y="${ty}" text-anchor="${align}"${isTop?` style="fill:${color}"`:''}>${esc(s.id)}</text></g>`;
- }).join('');
- return `<svg class="room-diagram" viewBox="0 0 ${W} ${H}" role="${report?'img':'group'}" aria-label="${mode==='plan'?'Top view':mode==='side'?'Side view':'Isometric view'} of the ${esc(p.layout)} speaker layout" data-diagram="${mode}">${base}${lines}<g ${report?'':`data-listener="true" tabindex="0" role="button" aria-label="Listening position, drag to move"`} transform="translate(${lx} ${ly})" style="cursor:${report?'default':'grab'}"><circle r="23" fill="#111111" stroke="#a2a292" stroke-dasharray="2 4"/><circle r="9" fill="#e5e4db" stroke="#f0f4f7"/><path d="M-6-12 0-19 6-12" fill="none" stroke="#e5e4db" stroke-width="1.5"/><path d="M-5 8v5h10V8" fill="#e5e4db"/><circle r="25" fill="transparent"/></g>${nodes}</svg>`;
-}
+function diagram(mode='plan',report=false){return roomDiagram(p,analysis,{mode,selected,report});}
 
 function feedbackView(full=true){
  const w=analysis.warnings,shown=full||allFeedback?w:w.slice(0,4);
@@ -314,7 +275,7 @@ function reportView(){
  const rs=reflections(analysis.speakers.find(s=>s.id==='L')||analysis.speakers[0],p);
  return `<div class="page-intro"><div><h2>Design report</h2><p>A printable record of the current room, equipment, geometry and measurements. Use your browser’s print dialog to save a PDF.</p></div><button class="btn-primary" data-action="print">${icon('print')}Print / Save PDF</button></div><div class="report"><article class="report-sheet">
  <div class="report-heading"><div><div class="eyebrow" style="margin-bottom:12px">AUDIO ROOM DESIGN REPORT</div><h1>${esc(p.name)}</h1><p class="subtitle" style="margin-top:10px">${esc(p.purpose==='music'?'Music studio':'Home entertainment studio')} · ${p.layout} monitoring · ${today}</p>${p.description?`<p class="small muted" style="margin-top:8px">${esc(p.description)}</p>`:''}${p.roomContact.name||p.roomContact.address?`<p class="small muted" style="margin-top:8px">${esc(p.roomContact.name)} ${esc(p.roomContact.address)}</p>`:''}</div><div class="brand"><span class="brand-mark" aria-hidden="true">${icon('room')}</span><span class="brand-name">Room Designer</span></div></div>
- <dl class="report-data">${[['Working dimensions',`${dist(p.room.length)} × ${dist(p.room.width)} × ${needsNumericalModes(p.room)?dist(roomMetrics(p.room).minHeight)+'–'+dist(roomMetrics(p.room).maxHeight):dist(p.room.height)} ${unit()}`],['Working volume',`${fmt(analysis.volume,1)} m³`],['Listening position',`${dist(p.listener.x)} / ${dist(p.listener.y)} ${unit()} plan X/Y`],['Ear height',`${dist(p.listener.z)} ${unit()}`],['Monitoring level',`${p.monitoring} dB`],['Headroom target',`${p.headroom} dB`],['Surround offset',`${p.surroundOffset} dB`],['RT60 at 500 Hz',`${fmt(effectiveRT(p),3)} s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+ <dl class="report-data">${[['Working dimensions',`${dist(p.room.length)} × ${dist(p.room.width)} × ${heightLabel()} ${unit()}`],['Working volume',`${fmt(analysis.volume,1)} m³`],['Listening position',`${dist(p.listener.x)} / ${dist(p.listener.y)} ${unit()} plan X/Y`],['Ear height',`${dist(p.listener.z)} ${unit()}`],['Monitoring level',`${p.monitoring} dB`],['Headroom target',`${p.headroom} dB`],['Surround offset',`${p.surroundOffset} dB`],['RT60 at 500 Hz',`${fmt(effectiveRT(p),3)} s`]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
  <section class="report-section"><h2>Speaker layout</h2><div class="report-diagram">${diagram('plan',true)}</div><div class="diagram-footer"><div class="legend"><span><i class="legend-dot"></i>Ear level</span><span><i class="legend-dot top"></i>Overhead</span><span><i class="legend-dot sub"></i>Subwoofer</span></div><span class="small muted">${p.room.outline?'X/Y from fixed plan origin · Z from floor':'X from room centre · Y from front wall · Z from floor'}</span></div></section>
  <section class="report-section page-break"><h2>Equipment & placement</h2><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Model</th><th>X (${unit()})</th><th>Y (${unit()})</th><th>Z (${unit()})</th><th>Distance</th><th>Azimuth</th><th>Elevation</th><th>Max. cont.</th><th>Target</th><th>Reserve</th></tr></thead><tbody>${analysis.speakers.map(s=>`<tr><td>${tag(s)}</td><td>${esc(s.spec?.name||'Not selected')}</td><td class="table-number">${dist(s.x)}</td><td class="table-number">${dist(s.y)}</td><td class="table-number">${dist(s.z)}</td><td class="table-number">${dist(s.distance)}</td><td class="table-number">${signed(s.signedAzimuth,1)}°</td><td class="table-number">${fmt(s.elevation,1)}°</td><td class="table-number">${fmt(s.maxSPL,1)} dB</td><td class="table-number">${fmt(s.target,1)} dB</td><td class="table-number ${s.margin!==null&&s.margin<0?'text-bad':''}">${signed(s.margin)} dB</td></tr>`).join('')}</tbody></table></div></section>
  ${analysis.speakers.some(s=>s.spec?.type==='passive')?`<section class="report-section"><h2>Amplifier schedule</h2><div class="table-wrap"><table><thead><tr><th>Channel</th><th>Amplifier</th><th>Mode</th><th>Speaker impedance</th><th>Exact requirement / recommendation</th><th>Available power</th><th>Reserve</th></tr></thead><tbody>${analysis.speakers.filter(s=>s.spec?.type==='passive').map(s=>`<tr><td>${s.id}</td><td>${esc(s.amp?.name||'Not selected')}</td><td>${s.bridged?'Bridged':'Individual'}</td><td>${s.spec.impedance} Ω</td><td>${fmt(s.powerRequiredExact,2)} W / ${s.powerRequired} W</td><td>${fmt(s.watts,2)} W${s.wattsEstimated?' (estimated)':''}</td><td>${signed(s.ampMargin)} dB</td></tr>`).join('')}</tbody></table></div></section>`:''}
@@ -347,7 +308,7 @@ function formNumber(label,name,value,{u='',min=0,max=10000,step='0.01',required=
 }
 function openCatalogue(groupId,amp=false){
  const g=p.speakers.find(g=>g.id===groupId);
- catalogueContext={groupId,amp,role:['LFE','BM'].includes(g.id)?'subwoofer':'monitor'};
+ catalogueContext={groupId,amp,role:isSubGroup(g)?'subwoofer':'monitor'};
  const count=amp?catalogue.amplifiers.length:catalogue.speakers.length;
  showModal(amp?'Select amplifier':'Select speaker',`<p style="margin-bottom:18px">Assign to <strong>${esc(g.name)}</strong> (${g.labels.join(' / ')}).</p><div class="catalogue-controls"><div class="search-box">${icon('search')}<input id="catalogue-search" class="input" type="search" placeholder="Search ${count.toLocaleString()} ${amp?'amplifiers':'speaker models'}…" aria-label="Search equipment catalogue"></div><select id="catalogue-type" class="input" aria-label="Filter equipment type">${amp?'<option value="all">All amplifiers</option>':'<option value="all">Active & passive</option><option value="active">Active</option><option value="passive">Passive</option>'}</select></div><div id="catalogue-results" class="catalogue-results"></div><div id="catalogue-meta" class="catalogue-meta"></div>`,`<button class="btn-quiet" data-clear-equipment="${groupId}" data-amp="${amp}">Clear selection</button><button class="btn-quiet" data-action="${amp?'custom-amp':'custom-speaker'}">${icon('plus')}Custom ${amp?'amplifier':'speaker'}</button>`);
  filterCatalogue();
@@ -546,15 +507,14 @@ document.addEventListener('pointermove',e=>{
  if(Math.hypot(local.x-start.x,local.y-start.y)>2)drag.moved=true;
  if(!drag.moved)return;
  const g=drag.isListener?null:groupFor(drag.id),old=g?original.speakers.find(s=>s.id===g.id):original.listener;
- const scale=mode==='plan'?Math.min(490/p.room.width,362/p.room.length):Math.min(540/p.room.length,300/roomMetrics(p.room).maxHeight);
- const dx=(local.x-start.x)/scale,dy=(local.y-start.y)/scale;
+ const frame=diagramFrame(p.room,mode);
+ const dx=(local.x-start.x)/frame.scale,dy=(local.y-start.y)/frame.scale;
  const target=drag.isListener?p.listener:speakerPosition(g,drag.nextId||drag.id),startCoords=drag.isListener?original.listener:speakerPosition(old,drag.id);
  if(mode==='plan'){
   const q=closestRoomPoint(p.room,{x:startCoords.x+dx,y:startCoords.y+dy,z:startCoords.z}),x=q.x,y=q.y;
   if(drag.isListener){target.x=x;target.y=y;}else selected=drag.nextId=positionSpeaker(g,drag.nextId||drag.id,[x,y,startCoords.z]);
  }else{Object.assign(target,closestRoomPoint(p.room,{...startCoords,y:startCoords.y+dx,z:startCoords.z-dy}));if(!drag.isListener)selected=drag.nextId=positionSpeaker(g,drag.nextId||drag.id,[target.x,target.y,target.z]);}
- const ox=(680-p.room.width*scale)/2,oy=(490-p.room.length*scale)/2;
- const b=roomBounds(p.room),project=s=>mode==='plan'?[ox+(s.x-b.minX)*scale,oy+(s.y-b.minY)*scale]:[(680-p.room.length*scale)/2+(s.y-b.minY)*scale,378-s.z*scale];
+ const project=s=>frame.project(s);
  const coords=drag.isListener?[{selector:'[data-listener]',...p.listener}]:expandSpeakers(p).filter(s=>s.groupId===g.id).map(s=>({selector:`[data-speaker="${s.id}"]`,...s}));
  for(const s of coords){const [x,y]=project(s);const node=svg.querySelector(s.selector);node?.setAttribute('transform',`translate(${x} ${y})`);node?.classList.toggle('selected',s.id===selected);}
 });

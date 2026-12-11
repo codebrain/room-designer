@@ -1,4 +1,5 @@
-import {escapeHTML as esc,responseBounds,responseReadout,responseWidget,renderResponseSVG} from './response-chart.js';
+import {responseBounds,responseReadout,responseWidget,renderResponseSVG} from './response-chart.js';
+import {escapeHTML as esc} from './markup.js';
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 export function installResponseCharts(){
  const cache=new WeakMap();let dialog=null,trigger=null;

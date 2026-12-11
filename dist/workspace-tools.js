@@ -7,7 +7,8 @@ import {numericalResult} from './numerical-results.js';
 import {acousticRoom} from './model.js';
 import {calculationSpeed} from './calculation-policy.js';
 import {isSubGroup,subArrangement,subSettings,setSubArrangement} from './subwoofers.js';
-import {responseChart,escapeHTML as esc} from './response-chart.js';
+import {responseChart} from './response-chart.js';
+import {escapeHTML as esc} from './markup.js';
 const fmt=(n,d=2)=>Number.isFinite(n)?n.toFixed(d):'—',button=(action,text,disabled=false)=>`<button data-workspace="${action}" ${disabled?'disabled':''}>${text}</button>`;
 const dataSelect=(label,attr,value,options)=>`<label class="field"><span>${label}</span><select class="input" ${attr} aria-label="${label}">${options.map(([v,t])=>`<option value="${v}" ${String(value)===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
 export function subwooferControls(p,g,s,{part='all',ui}={}){

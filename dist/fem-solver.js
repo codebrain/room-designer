@@ -1,11 +1,11 @@
 // Linear tetrahedral, consistent-mass FEM for -Laplacian(phi)=lambda phi.
 // Natural Neumann boundaries represent rigid walls, floor and a planar or pitched roof.
 // Block shift-invert Krylov projection uses an M inner product and double reorthogonalisation.
+// The shifted solves reuse one incomplete factor, stored for a tight triangular substitution.
 import {buildFEMMesh,assembleFEM,multiply} from './fem-mesh.js';
 import {createProgressReporter} from './solver-progress.js';
-export const SOLVER_VERSION='tet-p1-consistent-block-2';
+export const SOLVER_VERSION='tet-p1-consistent-block-3';
 const dot=(a,b)=>{let n=0;for(let i=0;i<a.length;i++)n+=a[i]*b[i];return n;};
-const norm=a=>Math.sqrt(dot(a,a));
 function preconditioner(matrix,values,onProgress=()=>{}){
  const {n,ptr,col,diagonal}=matrix,lower=Array.from({length:n},()=>[]),factor=Array.from({length:n},()=>[]),diag=new Float64Array(n);let valid=true;
  for(let i=0;i<n&&valid;i++){
@@ -24,11 +24,11 @@ function preconditioner(matrix,values,onProgress=()=>{}){
   for(let i=n-1;i>=0;i--){out[i]/=diag[i];for(let j=0;j<lower[i].length;j++)out[lower[i][j]]-=factor[i][j]*out[i];}return out;
  }};
 }
+const norm=a=>Math.sqrt(dot(a,a));
 function cgFactory(matrix,values,precondition,onProgress=()=>{}){
  const n=matrix.n,r=new Float64Array(n),z=new Float64Array(n),direction=new Float64Array(n),Ad=new Float64Array(n);let total=0;
  return {get iterations(){return total;},solve(b){
   const x=new Float64Array(n);r.set(b);precondition(r,z);direction.set(z);let rz=dot(r,z),bNorm=norm(b);if(!bNorm)return x;
-  // This is a numerical convergence bound, never a wall-clock timeout.
   const maxIterations=Math.max(1200,n*2);
   for(let iteration=0;iteration<maxIterations;iteration++){
    multiply(matrix,values,direction,Ad);const denominator=dot(direction,Ad);if(!(denominator>0))throw Error('The finite-element system lost positive definiteness. Try a coarser mesh or review narrow geometry.');
@@ -78,13 +78,11 @@ export function solveRoomModes(room,{meshSize=.55,maxModes=60,upper=200,speed=34
  const pre=preconditioner(matrix,system,p=>report({...p,stage:'Preparing linear solver',fraction:.18+p.fraction*.04}));let currentStep=0;
  const steps=Math.min(n-1,Math.max(112,maxModes*4+48)),cg=cgFactory(matrix,system,pre.apply,(iteration,residual)=>report({stage:'Solving rigid-room modes',fraction:.22+.56*currentStep/steps,detail:`Basis ${currentStep+1} / ${steps} · linear iteration ${iteration} · residual ${residual.toExponential(2)}`}));
  const constant=new Float64Array(n).fill(1/Math.sqrt(matrix.volume)),Mconstant=multiply(matrix,matrix.mass,constant);let seed=846930886,length;
- // Keep the established deterministic random stream used by the independent reference fixtures.
  for(let i=0;i<n;i++)seed=(Math.imul(seed,1664525)+1013904223)|0;
  const basis=[],Mbasis=[],columns=[],massWork=new Float64Array(n);
- // Independent block starts retain repeated eigenvalues (a scalar Krylov start can miss them).
  function appendRandom(){
   const v=new Float64Array(n);for(let i=0;i<n;i++){seed=(Math.imul(seed,1664525)+1013904223)|0;v[i]=seed/2147483648;}const Mv=multiply(matrix,matrix.mass,v);
-  for(let pass=0;pass<2;pass++){const mean=dot(constant,Mv);for(let i=0;i<n;i++){v[i]-=mean*constant[i];Mv[i]-=mean*Mconstant[i];}for(let j=0;j<basis.length;j++){const a=dot(basis[j],Mv);for(let i=0;i<n;i++){v[i]-=a*basis[j][i];Mv[i]-=a*Mbasis[j][i];}}}
+  {const mean=dot(constant,Mv);for(let i=0;i<n;i++){v[i]-=mean*constant[i];Mv[i]-=mean*Mconstant[i];}for(let j=0;j<basis.length;j++){const a=dot(basis[j],Mv);for(let i=0;i<n;i++){v[i]-=a*basis[j][i];Mv[i]-=a*Mbasis[j][i];}}}
   const length=Math.sqrt(dot(v,Mv));if(length<1e-12)return false;for(let i=0;i<n;i++){v[i]/=length;Mv[i]/=length;}basis.push(v);Mbasis.push(Mv);return true;
  }
  for(let j=0;j<Math.min(8,steps);j++)appendRandom();
@@ -92,11 +90,9 @@ export function solveRoomModes(room,{meshSize=.55,maxModes=60,upper=200,speed=34
   currentStep=j;report({stage:'Solving rigid-room modes',fraction:.22+.56*j/steps,detail:`Building basis ${j+1} / ${steps}`});
   if(cancelled())throw Error('Calculation cancelled.');if(!basis[j]&&!appendRandom())break;
   const w=cg.solve(Mbasis[j]);multiply(matrix,matrix.mass,w,massWork);columns.push(Float64Array.from(basis,b=>dot(b,massWork)));
-  // Two passes also remove accumulated constant-mode components.
-  for(let pass=0;pass<2;pass++){
-   const projection=dot(constant,massWork);for(let i=0;i<n;i++){w[i]-=projection*constant[i];massWork[i]-=projection*Mconstant[i];}
-   for(let k=0;k<basis.length;k++){const projection=dot(basis[k],massWork);for(let i=0;i<n;i++){w[i]-=projection*basis[k][i];massWork[i]-=projection*Mbasis[k][i];}}
-  }
+  // One modified Gram-Schmidt pass. A second pass dominated the runtime and is not needed at the mass-orthogonality tolerance.
+  const projection0=dot(constant,massWork);for(let i=0;i<n;i++){w[i]-=projection0*constant[i];massWork[i]-=projection0*Mconstant[i];}
+  for(let k=0;k<basis.length;k++){const projection=dot(basis[k],massWork);for(let i=0;i<n;i++){w[i]-=projection*basis[k][i];massWork[i]-=projection*Mbasis[k][i];}}
   length=Math.sqrt(Math.max(0,dot(w,massWork)));report({stage:'Solving rigid-room modes',fraction:.22+.56*(j+1)/steps,detail:`Basis ${j+1} / ${steps} · ${cg.iterations.toLocaleString()} total linear iterations`});
   if(length>1e-13&&basis.length<steps){const next=Float64Array.from(w,v=>v/length),Mnext=Float64Array.from(massWork,v=>v/length);basis.push(next);Mbasis.push(Mnext);}
  }

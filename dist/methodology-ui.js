@@ -1,6 +1,6 @@
 import {METHOD_CHANGES,METHOD_REVISION,methodLabel,calculationSpeed,engineeringMethod} from './calculation-policy.js';
 import {sourceSensitivityCorrection} from './source-ratings.js';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+import {escapeHTML as esc} from './markup.js';
 const statsName=p=>({student:'two-sided Student t',workbook:'Dolby reference normal method','two-sided':'two-sided normal z'}[p.advanced.statsMode]);
 export function equipmentRatingNote(p,s){
  const spec=s.spec;if(!spec)return '';const n=spec.normalization,rows=[];

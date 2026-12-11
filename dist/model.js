@@ -6,6 +6,7 @@ import {calculationSpeed,engineeringMethod,referenceRTForRoom} from './calculati
 import {roomMetrics,roomBounds,roomFrame,ceilingHeight,pointInRoom,closestRoomPoint,assertRoomGeometry,needsNumericalModes,surfaceReflections,mirrorPosition,lateralCoordinate,roomSurfaces} from './room-geometry.js';
 import {numericalModes} from './numerical-results.js';
 import {updateMountPositions} from './speaker-mounts.js';
+import {isSubGroup,isOverheadGroup,isSubId} from './channels.js';
 export {roomMetrics,roomBounds,ceilingHeight,needsNumericalModes};
 export const SCHEMA_VERSION = 1;
 export const LAYOUTS = ['2.0','2.1','2.2','5.1','5.1.2','5.1.4','7.1','7.1.2','7.2.2','7.1.4','7.2.4','7.1.6','9.1.4','9.1.6'];
@@ -80,7 +81,7 @@ export function generateLayout(p) {
   }
   if(subs)group('LFE','LFE subwoofer',subs===1?['LFE']:Array.from({length:subs},(_,i)=>'LFE'+(i+1)),Math.max(-room.width/2+0.3,l.x-r*0.8),Math.max(0.3,l.y-r),0.3,{gain:0,...(subs===2?{mirrorPair:true}:{})});
   if(p.room.frame){const f=roomFrame(p.room);for(const g of groups){const dx=g.x-l.x,dy=g.y-l.y;g.x=l.x+dx*f.right[0]+dy*f.rear[0];g.y=l.y+dx*f.right[1]+dy*f.rear[1];g.mirrorFrame={yaw:f.yaw,x:f.x,y:f.y};}}
-  if(needsNumericalModes(room))for(const g of groups){const positions=Object.fromEntries(g.labels.map(id=>{let point=speakerPosition(g,id);if(/^LT|^LFH|^LRH/.test(g.id))point.z=Math.max(0,ceilingHeight(room,point.x,point.y)-p.ceilingInset);point=closestRoomPoint(room,point);return [id,point];})),left=positions[g.labels[0]],right=g.labels.length===2?positions[g.labels[1]]:null,mirrored=mirrorPosition(left,g.mirrorFrame);Object.assign(g,left);if(right&&(Math.hypot(right.x-mirrored.x,right.y-mirrored.y,right.z-mirrored.z)>1e-8))g.independentPositions=positions;}
+  if(needsNumericalModes(room))for(const g of groups){const positions=Object.fromEntries(g.labels.map(id=>{let point=speakerPosition(g,id);if(isOverheadGroup(g))point.z=Math.max(0,ceilingHeight(room,point.x,point.y)-p.ceilingInset);point=closestRoomPoint(room,point);return [id,point];})),left=positions[g.labels[0]],right=g.labels.length===2?positions[g.labels[1]]:null,mirrored=mirrorPosition(left,g.mirrorFrame);Object.assign(g,left);if(right&&(Math.hypot(right.x-mirrored.x,right.y-mirrored.y,right.z-mirrored.z)>1e-8))g.independentPositions=positions;}
   return groups;
 }
 
@@ -128,8 +129,8 @@ export function ampPower(amp,impedance,bridged=false) {
 
 export function speakerPerformance(s,p,catalogue) {
   const g=geometry(s,p), all=[...catalogue.speakers,...p.customSpeakers], spec=all.find(x=>x.id===s.modelId);
-  const isSub = ['LFE','BM'].includes(s.groupId||s.id);
-  const isSurround = !['C','LR','LFE','BM'].includes(s.groupId||s.id);
+  const isSub = isSubGroup(s);
+  const isSurround = !isSub && !['C','LR'].includes(s.groupId||s.id);
   const exp=p.advanced?.expMode?3:0;
   const target = p.monitoring+p.headroom+(s.groupId==='LFE'||s.id==='LFE'?10:0)-(isSurround?p.surroundOffset:0)-exp-((s.groupId||s.id)==='BM'?exp:0);
   const count=s.independentPositions?1:s.labels?.length||1;
@@ -177,10 +178,10 @@ export function designFeedback(p,speakers) {
   if(!pointInRoom(p.room,p.listener))add('listener-bounds','Listener is outside the room','Move the listener inside the floor plan and below the local ceiling.','error');
   const ratio=(p.listener.y-roomBounds(p.room).minY)/p.room.length;
   if(ratio<0.3 || ratio>0.6)add('mix','Review the listening position',`The listener is ${(ratio*100).toFixed(0)}% of room length from the front wall; the selected planning range is 30–60%.`);
-  const top=speakers.filter(s=>s.groupId.startsWith('LT')||s.groupId.endsWith('FH')||s.groupId.endsWith('RH'));
+  const top=speakers.filter(isOverheadGroup);
   const lowestTop=Math.min(...top.map(s=>s.z));
   for(const s of speakers.filter((s,i,a)=>s.independentPositions||a.findIndex(t=>t.groupId===s.groupId)===i)){
-    const gid=s.groupId, isTop=top.includes(s),isSub=['LFE','BM'].includes(gid);
+    const gid=s.groupId, isTop=top.includes(s),isSub=isSubId(gid);
     if(!s.independentPositions&&s.labels.length===2&&/^L/.test(s.labels[0])&&/^R/.test(s.labels[1])&&lateralCoordinate(s,p.room.frame)>=0)add(`handedness-${gid}`,`${s.name}: review left / right positions`,'The saved left channel is on or to the right of the design symmetry axis. Check coordinates with the listener facing the front direction.', 'warning',s.id);
     const range=gid==='LR'?[20,45]:gid==='LS'?[90,p.layout.startsWith('5')?120:110]:gid==='LRS'?[120,160]:gid==='LS1'?[70,95]:gid==='LS2'?[105,130]:null;
     if(range && (s.azimuth<range[0]-0.05 || s.azimuth>range[1]+0.05))add(`angle-${gid}`,`${s.name}: horizontal angle`,`${s.azimuth.toFixed(1)}° is outside ${range[0]}–${range[1]}°.`, 'warning',s.id);
@@ -294,7 +295,7 @@ export function validateProject(p,{snapshot=false}={}) {
     if(s.independentPositions!==undefined){if(!s.independentPositions||typeof s.independentPositions!=='object'||Array.isArray(s.independentPositions)||Object.keys(s.independentPositions).length!==s.labels.length||s.labels.some(id=>!s.independentPositions[id]||!['x','y','z'].every(k=>finite(s.independentPositions[id][k],-200,200))))throw Error('Independent channel positions are invalid.');}
     if(s.mirrorFrame&&(!finite(s.mirrorFrame.yaw,-180,180)||!finite(s.mirrorFrame.x,-100,100)||!finite(s.mirrorFrame.y,-100,100)))throw Error('Speaker symmetry axis is invalid.');
     if(s.mounts){if(typeof s.mounts!=='object'||Array.isArray(s.mounts)||Object.keys(s.mounts).length>s.labels.length)throw Error('Speaker mounts are invalid.');for(const [id,m]of Object.entries(s.mounts)){if(!s.labels.includes(id)||!m||!['wall','flush'].includes(m.type)||typeof m.wallId!=='string'||!finite(m.offset,0,200)||!finite(m.z,0,100)||!finite(m.standOff??0,0,5))throw Error('Speaker mount dimensions are invalid.');}}
-    if(s.subSettings!==undefined){if(!['LFE','BM'].includes(s.id)||!s.subSettings||typeof s.subSettings!=='object'||Array.isArray(s.subSettings))throw Error('Subwoofer settings are invalid.');for(const [id,v]of Object.entries(s.subSettings))if(!s.labels.includes(id)||!v||!finite(v.gainDb,-30,12)||!finite(v.delayMs,0,100)||![1,-1].includes(v.polarity)||!finite(v.lowpass,20,300)||typeof v.enabled!=='boolean')throw Error('Subwoofer settings are invalid.');}
+    if(s.subSettings!==undefined){if(!isSubId(s.id)||!s.subSettings||typeof s.subSettings!=='object'||Array.isArray(s.subSettings))throw Error('Subwoofer settings are invalid.');for(const [id,v]of Object.entries(s.subSettings))if(!s.labels.includes(id)||!v||!finite(v.gainDb,-30,12)||!finite(v.delayMs,0,100)||![1,-1].includes(v.polarity)||!finite(v.lowpass,20,300)||typeof v.enabled!=='boolean')throw Error('Subwoofer settings are invalid.');}
     s.labels.forEach(l=>labels.add(l));
   }
   updateMountPositions(p);

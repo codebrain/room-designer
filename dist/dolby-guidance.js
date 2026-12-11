@@ -1,4 +1,6 @@
 import {geometry,expandSpeakers} from './model.js';
+import {escapeHTML as esc} from './markup.js';
+import {isSubId} from './channels.js';
 export const DOLBY_STUDIO_GUIDE='https://dolby.my.site.com/professionalsupport/s/article/How-to-Design-a-Dolby-Atmos-Mix-Room';
 export const DOLBY_ARRAY_GUIDE='https://dolby.my.site.com/professionalsupport/s/article/Designing-a-Dolby-Atmos-Mix-Room-With-Speaker-Arrays?language=en_US';
 export const DOLBY_514_GUIDE='https://dolby.my.site.com/professionalsupport/s/article/5-1-4-Speaker-Placement-for-Dolby-Atmos-Mix-Rooms';
@@ -7,7 +9,6 @@ const homePDFs={'5.1.2':'5_1_2_overhead_speakers_setup.pdf','5.1.4':'sell-sheet-
 const homeSource=p=>{const layout=p.layout.replace(/\.2\./,'.1.');return homePDFs[layout]?'https://www.dolby.com/siteassets/about/support/guide/setup-guides/'+layout+'-overhead-speaker-placement/'+homePDFs[layout]:DOLBY_HOME_GUIDE;};
 export const guidanceProfile=p=>p.advanced?.dolbyProfile||(p.purpose==='music'?'studio':'home');
 const fmt=v=>Number.isFinite(v)?(Math.abs(v)<.00001?'0':(v>0?'+':'')+v.toFixed(1))+'°':'—';
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function speakerGuidance(s,p){
  const g=geometry(s,p),profile=guidanceProfile(p),studio=profile==='studio',id=s.groupId||s.id,bed=Number(p.layout.split('.')[0]),tops=Number(p.layout.split('.')[2]||0),speakers=expandSpeakers(p),hasRears=speakers.some(s=>/^LRS/.test(s.groupId)),side=s.id.startsWith('R')?'right':s.id.startsWith('L')&&!s.id.startsWith('LFE')?'left':'',notes=[];
  let range=null,ideal=null,reference='',status='Reference',value=g.azimuth;
@@ -25,7 +26,7 @@ export function speakerGuidance(s,p){
   else if(studio){notes.push('Two-overhead layouts are playback/planning layouts; professional Atmos Music guidance starts at four overheads. Use the home reference for a two-overhead placement diagram.');}
   else{const planeAngle=id==='LTR'?180-g.longitudinal:id==='LTM'?(s.y>p.listener.y?180-g.longitudinal:g.longitudinal):g.longitudinal;const text=id==='LTF'?'30–55°; diagram mark 45°':id==='LTR'?'125–150°; diagram mark 135°':tops===2?'65–100°; diagram mark 80°':'70–110°; diagram mark 90°';notes.push('Side-view overhead angle from forward horizontal: '+text+'. Current '+planeAngle.toFixed(1)+'°. This projected angle is distinct from true 3D elevation.');}
  }
- else if(id==='LFE'||id==='BM'){reference='No fixed Dolby subwoofer azimuth';notes.push(id==='BM'?'Place bass-management subs near the speakers they support, then verify by measurement.':'A front-wall position between centre and a main is a starting point. Evaluate placement using room measurements.');}
+ else if(isSubId(id)){reference='No fixed Dolby subwoofer azimuth';notes.push(id==='BM'?'Place bass-management subs near the speakers they support, then verify by measurement.':'A front-wall position between centre and a main is a starting point. Evaluate placement using room measurements.');}
  else if(id==='LFH'||id==='LRH'){reference='Height-array placement uses vertical separation, not a fixed azimuth';notes.push(studio?'Maintain at least 15° side-view separation from the ear-level layer and adjacent top speakers; retain the same height as the overhead row and left/right symmetry.':'Front/rear height arrays are different from top overheads. Use a matching height-speaker diagram.');}
  else if(studio&&['LS1','LS2','LRS1','LRS2'].includes(id)){const three=speakers.some(v=>v.groupId==='LRS1');range=id==='LS1'?[70,95]:id==='LS2'?[105,130]:id==='LRS1'?[135,145]:three?[150,160]:[135,160];reference=range.join('–')+'° '+side+' of front';notes.push('Professional array guidance: maintain at least 15° clearance to the neighbouring wide/rear group; aim for uniform 15–20° adjacent spacing. Rear-array ranges depend on whether two or three speakers per side are enabled.');}
  else{reference='Additional surround array: use layout-specific separation guidance';notes.push('A standard side/rear pair range is not assigned automatically to extra surround arrays.');}

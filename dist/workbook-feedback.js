@@ -1,4 +1,5 @@
 import {expressionValue,expressionContext,excelRound} from './excel-expressions.js';
+import {isOverheadGroup,isSubGroup,isOverheadId} from './channels.js';
 let data;export const configureWorkbookFeedback=v=>data=v;export const feedbackRuleCount=()=>data?.rules.length||0;
 export const rowGroups={16:'C',18:'LR',20:'LFE',21:'LW',22:'LS1',23:'LS',24:'LS2',25:'LRS',26:'LRS1',27:'LRS2',28:'LFH',29:'LTF',30:'LTM',31:'LTR',32:'LRH',33:'BM'};
 const named={center:'C',left:'LR',leftWide:'LW',leftSurr:'LS',leftSurr1:'LS1',leftSurr2:'LS2',leftRearSurr:'LRS',leftRearSurr1:'LRS1',leftRearSurr2:'LRS2',leftTopFront:'LTF',leftTopMid:'LTM',leftTopRear:'LTR',leftFrontHeight:'LFH',leftRearHeight:'LRH'};
@@ -7,9 +8,9 @@ export const feedbackCategoryLabel=category=>String(category||'App checks').repl
 function feedbackTitle(rule){const c=rule.category.toLowerCase(),topic=c.includes('amplifier')?'Amplifier headroom':c.includes('performance')||c.includes('perfomance')?'Speaker headroom':c.includes('geometry')?'Room geometry':c.includes('height')?'Speaker height':c.includes('elevation')?'Elevation':c.includes('inter-speaker')?'Speaker separation':'Azimuth';return rule.subject+' · '+topic;}
 export function workbookContext(p,speakers){
  const groups=new Map();for(const s of speakers)if(!groups.has(s.groupId))groups.set(s.groupId,s);
- const overhead=speakers.filter(s=>/^LT|^LFH|^LRH/.test(s.groupId)),ear=speakers.filter(s=>!/^LT|^LFH|^LRH|^LFE|^BM/.test(s.groupId)),factor=p.units==='imperial'?3.28083989501312:1,rounded=v=>excelRound(v*factor,2)/factor;
+ const overhead=speakers.filter(isOverheadGroup),ear=speakers.filter(s=>!isOverheadGroup(s)&&!isSubGroup(s)),factor=p.units==='imperial'?3.28083989501312:1,rounded=v=>excelRound(v*factor,2)/factor;
  const reference=p.advanced?.analysisMethod==='workbook',angle=v=>reference?excelRound(v,0):v;
- const effectiveLayout=(3+[...groups.keys()].filter(id=>['LW','LS1','LS','LS2','LRS','LRS1','LRS2'].includes(id)).length*2)+'.1.'+[...groups.keys()].filter(id=>/^LT|^LFH|^LRH/.test(id)).length*2;
+ const effectiveLayout=(3+[...groups.keys()].filter(id=>['LW','LS1','LS','LS2','LRS','LRS1','LRS2'].includes(id)).length*2)+'.1.'+[...groups.keys()].filter(isOverheadId).length*2;
  const special=effectiveLayout==='5.1.4',first=Math.min(...[...ear,...overhead].map(s=>rounded(s.y))),last=Math.max(...[...ear,...overhead].map(s=>rounded(s.y))),virtualRear=(groups.get('LS')?.horizontal||0)*Math.SQRT1_2,front=p.listener.y-(groups.get('C')?.y??first),denom=special?front+virtualRear:p.room.length-2*(p.advanced?.boundarySetback??.3);
  const context={'layout.config':p.layout,'layout.height':overhead.length?Math.min(...overhead.map(s=>rounded(s.z))):p.room.height,'layout.length':p.layout==='5.1.4'?p.listener.y+virtualRear-first:Math.min(last-first,p.room.length),'layout.width':groups.has('LS')?Math.abs(rounded(groups.get('LS').x))*2:Math.max(...ear.map(s=>Math.abs(rounded(s.x))))*2,'mixpos.ratio':denom>0?excelRound(front/denom,2):0,'dc.B12':p.layout,'dc.GE66':'5.1.4','dc.CG2':factor,'dc.CF2':p.units==='imperial'?'ft':'m',allOverheadLatElevAnglesLinked:overhead.length>0&&Math.max(...overhead.map(s=>s.lateral))-Math.min(...overhead.map(s=>s.lateral))<1e-7?1:0,SpkSel_C:groups.get('C')?.spec?.name||'',SpkSel_LR:groups.get('LR')?.spec?.name||''};
  context['layout.config']=effectiveLayout;context['layout.length']=special?p.listener.y+virtualRear-first:Math.min(last-first,p.room.length);context['mixpos.ratio']=denom>0?excelRound(front/denom,2):0;
@@ -20,7 +21,7 @@ export function workbookContext(p,speakers){
 }
 export function evaluateWorkbookRules(ruleData,context,{presence=null}={}){
  const resolve=expressionContext(context,ruleData.cells),warnings=[],errors=[];
- for(const r of ruleData.rules){const group=subjects[r.subject];if(presence&&group&&!presence.has(group))continue;if(presence&&r.subject==='All Overheads'&&![...presence].some(s=>/^LT|^LFH|^LRH/.test(s)))continue;
+ for(const r of ruleData.rules){const group=subjects[r.subject];if(presence&&group&&!presence.has(group))continue;if(presence&&r.subject==='All Overheads'&&![...presence].some(isOverheadId))continue;
  try{if(!expressionValue(r.valid,resolve)||!expressionValue(r.condition,resolve))continue;const message=String(expressionValue(r.message,resolve)).replace(/-?\d+\.\d{4,}/g,v=>String(excelRound(Number(v),2)));warnings.push({key:'workbook'+r.id,ruleId:r.id,title:feedbackTitle(r),detail:message,category:r.category,source:r.source,severity:/[bc]$/.test(r.id)&&/^_(8|9)\d/.test(r.id)?'error':'warning',group});}catch(e){errors.push({id:r.id,error:e.message});}}
  return {warnings,errors};
 }

@@ -1,3 +1,4 @@
+import {escapeHTML as esc} from './markup.js';
 // Interface state is separate from project data and engineering Undo history.
 export const UI_ICONS={
  github:'M9 19c-4.3 1.4-4.3-2.5-6-3 M15 22v-3.9c0-1.1-.4-1.9-1-2.4 3.3-.4 6.7-1.6 6.7-7.3 0-1.6-.6-2.9-1.5-3.9.2-.4.7-1.8-.1-3.8 0 0-1.2-.4-4 1.5a13.6 13.6 0 0 0-7.2 0c-2.8-1.9-4-1.5-4-1.5-.8 2-.3 3.4-.1 3.8-.9 1-1.5 2.3-1.5 3.9 0 5.7 3.4 6.9 6.7 7.3-.6.5-1 1.3-1 2.4V22',
@@ -11,7 +12,6 @@ export const UI_ICONS={
  image:'M3 4h18v16H3z M3 16l6-6 5 5 3-3 4 4 M16 8h.01',
  back:'m14 6-6 6 6 6',forward:'m10 6 6 6-6 6',
 };
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const uiIcon=name=>`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${UI_ICONS[name]||UI_ICONS.more}"/></svg>`;
 export function createInterfaceState(){return {roomPanel:'room',equipmentPage:'schedule',comparePage:'measurements',delayDetails:false,disclosures:{}};}
 export function disclosure(id,label,content,ui,{open=false,className=''}={}){return `<details class="ui-disclosure ${className}" data-ui-disclosure="${id}" ${(ui?.disclosures?.[id]??open)?'open':''}><summary>${label}</summary><div class="disclosure-body">${content}</div></details>`;}

@@ -1,6 +1,7 @@
 import {mirrorPosition,lateralCoordinate} from './room-geometry.js';
+import {isSubGroup} from './channels.js';
+export {isSubGroup};
 const copy=v=>JSON.parse(JSON.stringify(v));
-export const isSubGroup=g=>['LFE','BM'].includes(g?.groupId||g?.id);
 export function speakerPosition(g,id){const i=g.labels.indexOf(id);if(g.independentPositions?.[id])return {...g.independentPositions[id]};const p={x:g.x,y:g.y,z:g.z};return i===1&&g.labels.length===2&&(g.id==='LFE'?g.mirrorPair===true:g.id==='BM'?g.mirrorPair!==false:true)?mirrorPosition(p,g.mirrorFrame):p;}
 export const subSettings=(g,id)=>({gainDb:0,delayMs:0,polarity:1,lowpass:120,enabled:true,...g.subSettings?.[id]});
 export const subArrangement=g=>g.independentPositions?'independent':g.labels.length===2&&(g.id==='BM'?g.mirrorPair!==false:g.mirrorPair===true)?'mirrored':'shared';
